@@ -1,0 +1,3505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuditPro Bolivia - Sistema de Auditoría Financiera</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .audit-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+        .audit-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+        .status-active { background-color: #10B981; }
+        .status-pending { background-color: #F59E0B; }
+        .status-completed { background-color: #3B82F6; }
+        .status-cancelled { background-color: #EF4444; }
+        .print-hidden { display: none !important; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-visible { display: block !important; }
+        }
+        .section {
+            display: none;
+        }
+        .section.active {
+            display: block;
+        }
+        .nav-btn.active {
+            border-bottom: 2px solid #3B82F6;
+            color: #3B82F6;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .modal {
+            backdrop-filter: blur(4px);
+        }
+        .toast {
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        .template-card:hover {
+            transform: scale(1.02);
+            transition: transform 0.2s ease;
+        }
+        .progress-bar {
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .auth-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .login-card {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="fixed inset-0 bg-blue-600 flex items-center justify-center z-50">
+        <div class="text-center text-white">
+            <div class="loading mb-4 mx-auto"></div>
+            <h2 class="text-xl font-semibold">Cargando AuditPro Bolivia...</h2>
+            <p class="text-blue-200">Sistema de Auditoría Financiera Profesional</p>
+        </div>
+    </div>
+
+    <!-- Authentication Section -->
+    <div id="authSection" class="auth-bg">
+        <!-- Login Form -->
+        <div id="loginForm" class="auth-form">
+            <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <!-- Background Elements -->
+                <div class="absolute inset-0 overflow-hidden">
+                    <div class="floating-element absolute top-20 left-10 w-20 h-20 bg-white bg-opacity-10 rounded-full"></div>
+                    <div class="floating-element absolute top-40 right-20 w-32 h-32 bg-white bg-opacity-5 rounded-full" style="animation-delay: -2s;"></div>
+                    <div class="floating-element absolute bottom-20 left-20 w-16 h-16 bg-white bg-opacity-15 rounded-full" style="animation-delay: -4s;"></div>
+                    <div class="floating-element absolute bottom-40 right-10 w-24 h-24 bg-white bg-opacity-8 rounded-full" style="animation-delay: -1s;"></div>
+                </div>
+                
+                <div class="max-w-md w-full space-y-8 relative z-10">
+                    <div class="login-card rounded-lg shadow-2xl p-8">
+                        <div class="text-center">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/6764145b-1100-4833-8612-9f20a8345e68.png" alt="Logo de AuditPro Bolivia con escudo nacional boliviano y símbolo de auditoría en colores azul y dorado" class="mx-auto h-20 w-20 rounded-lg shadow-lg">
+                            <h2 class="mt-6 text-3xl font-bold text-gray-900">AuditPro Bolivia</h2>
+                            <p class="mt-2 text-sm text-gray-600">Sistema de Auditoría Financiera Profesional</p>
+                            <p class="mt-1 text-xs text-gray-500">Inicia sesión en tu cuenta</p>
+                        </div>
+                        
+                        <form id="loginFormElement" class="mt-8 space-y-6">
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="loginEmail" class="block text-sm font-medium text-gray-700">Correo Electrónico</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-envelope text-gray-400"></i>
+                                        </div>
+                                        <input id="loginEmail" name="email" type="email" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="tu@email.com" value="admin@auditpro.bo">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="loginPassword" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-lock text-gray-400"></i>
+                                        </div>
+                                        <input id="loginPassword" name="password" type="password" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="Tu contraseña" value="admin123">
+                                        <button type="button" onclick="togglePassword('loginPassword')" 
+                                                class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                            <i class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <input id="rememberMe" name="remember" type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                    <label for="rememberMe" class="ml-2 block text-sm text-gray-900">Recordarme</label>
+                                </div>
+                                <div class="text-sm">
+                                    <a href="#" onclick="showForgotPassword()" class="font-medium text-blue-600 hover:text-blue-500">
+                                        ¿Olvidaste tu contraseña?
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="submit" 
+                                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+                                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                        <i class="fas fa-sign-in-alt text-blue-500 group-hover:text-blue-400"></i>
+                                    </span>
+                                    Iniciar Sesión
+                                </button>
+                            </div>
+
+                            <div class="text-center">
+                                <span class="text-sm text-gray-600">¿No tienes una cuenta? </span>
+                                <button type="button" onclick="showRegisterForm()" 
+                                        class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none">
+                                    Regístrate aquí
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Demo Credentials -->
+                        <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <h4 class="text-sm font-medium text-blue-800 mb-2">
+                                <i class="fas fa-info-circle mr-2"></i>Credenciales de Demostración
+                            </h4>
+                            <div class="text-xs text-blue-700 space-y-1">
+                                <p><strong>Email:</strong> admin@auditpro.bo</p>
+                                <p><strong>Contraseña:</strong> admin123</p>
+                                <p class="mt-2 text-blue-600">Estas credenciales están precargadas para su conveniencia.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" class="auth-form hidden">
+            <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <!-- Background Elements -->
+                <div class="absolute inset-0 overflow-hidden">
+                    <div class="floating-element absolute top-20 left-10 w-20 h-20 bg-white bg-opacity-10 rounded-full"></div>
+                    <div class="floating-element absolute top-40 right-20 w-32 h-32 bg-white bg-opacity-5 rounded-full" style="animation-delay: -2s;"></div>
+                    <div class="floating-element absolute bottom-20 left-20 w-16 h-16 bg-white bg-opacity-15 rounded-full" style="animation-delay: -4s;"></div>
+                    <div class="floating-element absolute bottom-40 right-10 w-24 h-24 bg-white bg-opacity-8 rounded-full" style="animation-delay: -1s;"></div>
+                </div>
+                
+                <div class="max-w-md w-full space-y-8 relative z-10">
+                    <div class="login-card rounded-lg shadow-2xl p-8">
+                        <div class="text-center">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e5755b72-b8e0-4108-a1de-44b6787e5134.png" alt="Logo de registro de AuditPro Bolivia con escudo nacional boliviano y símbolo de auditoría profesional" class="mx-auto h-20 w-20 rounded-lg shadow-lg">
+                            <h2 class="mt-6 text-3xl font-bold text-gray-900">Crear Cuenta</h2>
+                            <p class="mt-2 text-sm text-gray-600">Únete a AuditPro Bolivia</p>
+                            <p class="mt-1 text-xs text-gray-500">Crea tu cuenta de auditor profesional</p>
+                        </div>
+                        
+                        <form id="registerFormElement" class="mt-8 space-y-6">
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-1 gap-4">
+                                    <div>
+                                        <label for="registerFullName" class="block text-sm font-medium text-gray-700">Nombre Completo</label>
+                                        <div class="mt-1 relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                                <i class="fas fa-user text-gray-400"></i>
+                                            </div>
+                                            <input id="registerFullName" name="fullName" type="text" required 
+                                                   class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                   placeholder="Juan Pérez González">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label for="registerEmail" class="block text-sm font-medium text-gray-700">Correo Electrónico</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-envelope text-gray-400"></i>
+                                        </div>
+                                        <input id="registerEmail" name="email" type="email" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="juan@empresa.com">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="registerCompany" class="block text-sm font-medium text-gray-700">Empresa</label>
+                                        <div class="mt-1 relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                                <i class="fas fa-building text-gray-400"></i>
+                                            </div>
+                                            <input id="registerCompany" name="company" type="text" 
+                                                   class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                   placeholder="Mi Empresa S.A.">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="registerPhone" class="block text-sm font-medium text-gray-700">Teléfono</label>
+                                        <div class="mt-1 relative">
+                                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                                <i class="fas fa-phone text-gray-400"></i>
+                                            </div>
+                                            <input id="registerPhone" name="phone" type="tel" 
+                                                   class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                   placeholder="+591 2 123456">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="registerLicense" class="block text-sm font-medium text-gray-700">Matrícula Profesional</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-certificate text-gray-400"></i>
+                                        </div>
+                                        <input id="registerLicense" name="license" type="text" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="Número de matrícula profesional">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label for="registerPassword" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-lock text-gray-400"></i>
+                                        </div>
+                                        <input id="registerPassword" name="password" type="password" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="Mínimo 8 caracteres">
+                                        <button type="button" onclick="togglePassword('registerPassword')" 
+                                                class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                            <i class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                                        </button>
+                                    </div>
+                                    <div id="passwordStrength" class="mt-1 text-xs"></div>
+                                </div>
+                                
+                                <div>
+                                    <label for="confirmPassword" class="block text-sm font-medium text-gray-700">Confirmar Contraseña</label>
+                                    <div class="mt-1 relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                            <i class="fas fa-lock text-gray-400"></i>
+                                        </div>
+                                        <input id="confirmPassword" name="confirmPassword" type="password" required 
+                                               class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                               placeholder="Confirma tu contraseña">
+                                        <button type="button" onclick="togglePassword('confirmPassword')" 
+                                                class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                            <i class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start">
+                                <div class="flex items-center h-5">
+                                    <input id="agreeTerms" name="agreeTerms" type="checkbox" required 
+                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                </div>
+                                <div class="ml-2 text-sm">
+                                    <label for="agreeTerms" class="text-gray-900">
+                                        Acepto los <a href="#" class="text-blue-600 hover:text-blue-500">términos y condiciones</a> 
+                                        y la <a href="#" class="text-blue-600 hover:text-blue-500">política de privacidad</a>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="submit" 
+                                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
+                                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                        <i class="fas fa-user-plus text-green-500 group-hover:text-green-400"></i>
+                                    </span>
+                                    Crear Cuenta
+                                </button>
+                            </div>
+
+                            <div class="text-center">
+                                <span class="text-sm text-gray-600">¿Ya tienes una cuenta? </span>
+                                <button type="button" onclick="showLoginForm()" 
+                                        class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none">
+                                    Inicia sesión aquí
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forgot Password Form -->
+        <div id="forgotPasswordForm" class="auth-form hidden">
+            <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <div class="max-w-md w-full space-y-8 relative z-10">
+                    <div class="login-card rounded-lg shadow-2xl p-8">
+                        <div class="text-center">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b1269fd7-12f1-4254-843a-11540098823a.png" alt="Logo de recuperación de contraseña de AuditPro Bolivia con símbolo de seguridad" class="mx-auto h-20 w-20 rounded-lg shadow-lg">
+                            <h2 class="mt-6 text-3xl font-bold text-gray-900">Recuperar Contraseña</h2>
+                            <p class="mt-2 text-sm text-gray-600">Te enviaremos un enlace para restablecer tu contraseña</p>
+                        </div>
+                        
+                        <form id="forgotPasswordFormElement" class="mt-8 space-y-6">
+                            <div>
+                                <label for="forgotEmail" class="block text-sm font-medium text-gray-700">Correo Electrónico</label>
+                                <div class="mt-1 relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center">
+                                        <i class="fas fa-envelope text-gray-400"></i>
+                                    </div>
+                                    <input id="forgotEmail" name="email" type="email" required 
+                                           class="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                           placeholder="tu@email.com">
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="submit" 
+                                        class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors">
+                                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                        <i class="fas fa-paper-plane text-purple-500 group-hover:text-purple-400"></i>
+                                    </span>
+                                    Enviar Enlace de Recuperación
+                                </button>
+                            </div>
+
+                            <div class="text-center">
+                                <button type="button" onclick="showLoginForm()" 
+                                        class="font-medium text-blue-600 hover:text-blue-500 focus:outline-none">
+                                    <i class="fas fa-arrow-left mr-2"></i>Volver al inicio de sesión
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="gradient-bg text-white shadow-lg no-print">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center space-x-4">
+                        <img src="https://placehold.co/60x60" alt="Logo oficial de AuditPro Bolivia con escudo nacional boliviano y texto corporativo en colores azul y dorado sobre fondo blanco" class="rounded-lg">
+                        <div>
+                            <h1 class="text-2xl font-bold">AuditPro Bolivia</h1>
+                            <p class="text-blue-200 text-sm">Sistema de Auditoría Financiera Profesional</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-right text-sm">
+                            <div class="text-blue-200">Normativa: NIA 2024</div>
+                            <div class="text-blue-200" id="currentDateTime"></div>
+                        </div>
+                        <div class="relative">
+                            <button id="notificationsBtn" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-colors relative">
+                                <i class="fas fa-bell"></i>
+                                <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <button id="userProfileBtn" class="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                                <div class="w-8 h-8 bg-blue-400 rounded-full flex items-center justify-center">
+                                    <span class="text-sm font-bold" id="userInitials">U</span>
+                                </div>
+                                <span id="userName">Usuario</span>
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </button>
+                            <div id="userDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg hidden z-50">
+                                <div class="py-2">
+                                    <div class="px-4 py-2 text-gray-800 border-b border-gray-200">
+                                        <div class="font-medium" id="userFullName">Usuario</div>
+                                        <div class="text-sm text-gray-500" id="userEmail">usuario@email.com</div>
+                                    </div>
+                                    <a href="#" onclick="showProfile()" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">
+                                        <i class="fas fa-user mr-2"></i>Mi Perfil
+                                    </a>
+                                    <a href="#" onclick="showSettings()" class="block px-4 py-2 text-gray-800 hover:bg-gray-100">
+                                        <i class="fas fa-cog mr-2"></i>Configuración
+                                    </a>
+                                    <div class="border-t border-gray-200"></div>
+                                    <a href="#" onclick="logout()" class="block px-4 py-2 text-red-600 hover:bg-gray-100">
+                                        <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="settingsBtn" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="bg-white shadow-md no-print sticky top-0 z-40">
+            <div class="container mx-auto px-4">
+                <div class="flex space-x-8 overflow-x-auto">
+                    <button class="nav-btn active py-4 px-6 border-b-2 border-blue-500 text-blue-600 font-medium whitespace-nowrap" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="audits">
+                        <i class="fas fa-folder-open mr-2"></i>Auditorías
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="new-audit">
+                        <i class="fas fa-plus mr-2"></i>Nueva Auditoría
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="reports">
+                        <i class="fas fa-chart-bar mr-2"></i>Reportes
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="templates">
+                        <i class="fas fa-file-alt mr-2"></i>Plantillas
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="analytics">
+                        <i class="fas fa-chart-line mr-2"></i>Análisis
+                    </button>
+                    <button class="nav-btn py-4 px-6 text-gray-600 hover:text-blue-600 transition-colors whitespace-nowrap" data-section="settings">
+                        <i class="fas fa-cog mr-2"></i>Configuración
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-600 text-sm">Auditorías Activas</p>
+                                <p class="text-3xl font-bold text-blue-600" id="activeAudits">0</p>
+                                <p class="text-xs text-gray-500 mt-1">+12% este mes</p>
+                            </div>
+                            <i class="fas fa-tasks text-3xl text-blue-500"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-600 text-sm">Completadas</p>
+                                <p class="text-3xl font-bold text-green-600" id="completedAudits">0</p>
+                                <p class="text-xs text-gray-500 mt-1">+8% este mes</p>
+                            </div>
+                            <i class="fas fa-check-circle text-3xl text-green-500"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-600 text-sm">Reportes Generados</p>
+                                <p class="text-3xl font-bold text-purple-600" id="totalReports">0</p>
+                                <p class="text-xs text-gray-500 mt-1">+25% este mes</p>
+                            </div>
+                            <i class="fas fa-file-pdf text-3xl text-purple-500"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg card-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-600 text-sm">Eficiencia</p>
+                                <p class="text-3xl font-bold text-orange-600" id="efficiency">95%</p>
+                                <p class="text-xs text-gray-500 mt-1">Promedio mensual</p>
+                            </div>
+                            <i class="fas fa-chart-line text-3xl text-orange-500"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="lg:col-span-2 bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Progreso de Auditorías</h3>
+                        <canvas id="auditChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Tareas Pendientes</h3>
+                        <div id="pendingTasks" class="space-y-3">
+                            <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                <div>
+                                    <p class="text-sm font-medium">Revisar estados financieros</p>
+                                    <p class="text-xs text-gray-500">Empresa ABC S.A.</p>
+                                </div>
+                                <span class="text-yellow-600 text-xs">Pendiente</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">Auditorías Recientes</h2>
+                        <div class="flex space-x-2">
+                            <button id="refreshDashboard" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-sync-alt mr-2"></i>Actualizar
+                            </button>
+                            <button onclick="exportDashboard()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                                <i class="fas fa-download mr-2"></i>Exportar
+                            </button>
+                        </div>
+                    </div>
+                    <div id="recentAudits" class="space-y-4">
+                        <div class="text-gray-500 text-center py-8">
+                            <i class="fas fa-folder-open text-4xl mb-4"></i>
+                            <p>No hay auditorías registradas. Crea tu primera auditoría.</p>
+                            <button onclick="document.querySelector('[data-section=new-audit]').click()" 
+                                    class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                Crear Primera Auditoría
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Audits Section -->
+            <section id="audits" class="section">
+                <div class="bg-white rounded-lg card-shadow">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center space-y-4 lg:space-y-0">
+                            <h2 class="text-xl font-bold text-gray-800">Gestión de Auditorías</h2>
+                            <div class="flex flex-col lg:flex-row space-y-2 lg:space-y-0 lg:space-x-4 w-full lg:w-auto">
+                                <input type="text" id="searchAudits" placeholder="Buscar auditorías..." 
+                                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 w-full lg:w-64">
+                                <select id="filterStatus" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Todos los estados</option>
+                                    <option value="active">Activo</option>
+                                    <option value="pending">Pendiente</option>
+                                    <option value="completed">Completado</option>
+                                    <option value="cancelled">Cancelado</option>
+                                </select>
+                                <select id="filterType" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Todos los tipos</option>
+                                    <option value="financial">Financiera</option>
+                                    <option value="internal">Interna</option>
+                                    <option value="compliance">Cumplimiento</option>
+                                    <option value="operational">Operacional</option>
+                                </select>
+                                <button id="exportAudits" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors whitespace-nowrap">
+                                    <i class="fas fa-file-excel mr-2"></i>Exportar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="auditsContainer" class="p-6">
+                        <div class="text-gray-500 text-center py-8">
+                            <i class="fas fa-search text-4xl mb-4"></i>
+                            <p>No se encontraron auditorías.</p>
+                        </div>
+                    </div>
+                    <div id="auditsPagination" class="p-6 border-t border-gray-200"></div>
+                </div>
+            </section>
+
+            <!-- New Audit Section -->
+            <section id="new-audit" class="section">
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">
+                        <span id="formTitle">Nueva Auditoría Financiera</span>
+                        <span id="formProgress" class="text-sm text-gray-500 ml-2"></span>
+                    </h2>
+                    
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+                        <div id="progressBar" class="progress-bar bg-blue-600 h-2 rounded-full"></div>
+                    </div>
+                    
+                    <form id="auditForm" class="space-y-6">
+                        <!-- Step 1: Basic Information -->
+                        <div id="step1" class="form-step">
+                            <h3 class="text-lg font-semibold mb-4 text-blue-600">Paso 1: Información Básica</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de la Empresa *</label>
+                                    <input type="text" id="companyName" required
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Ingrese el nombre completo de la empresa">
+                                    <div class="text-red-500 text-xs mt-1 hidden" id="companyNameError"></div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">NIT *</label>
+                                    <input type="text" id="companyNit" required pattern="[0-9-]+"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Ej: 123456023-8">
+                                    <div class="text-red-500 text-xs mt-1 hidden" id="companyNitError"></div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>
+                                    <input type="text" id="companyAddress"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Dirección de la empresa">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+                                    <input type="tel" id="companyPhone"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Número de teléfono">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input type="email" id="companyEmail"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="correo@empresa.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Representante Legal</label>
+                                    <input type="text" id="legalRepresentative"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Nombre del representante legal">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Audit Details -->
+                        <div id="step2" class="form-step hidden">
+                            <h3 class="text-lg font-semibold mb-4 text-blue-600">Paso 2: Detalles de la Auditoría</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Auditoría *</label>
+                                    <select id="auditType" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                        <option value="">Seleccionar...</option>
+                                        <option value="financial">Auditoría Financiera</option>
+                                        <option value="internal">Auditoría Interna</option>
+                                        <option value="compliance">Auditoría de Cumplimiento</option>
+                                        <option value="operational">Auditoría Operacional</option>
+                                        <option value="forensic">Auditoría Forense</option>
+                                        <option value="systems">Auditoría de Sistemas</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Período *</label>
+                                    <input type="text" id="auditPeriod" placeholder="Ej: 2024" required
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Auditor Principal *</label>
+                                    <input type="text" id="mainAuditor" required
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Nombre del auditor responsable">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Fecha de Inicio *</label>
+                                    <input type="date" id="startDate" required
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Estimada de Finalización</label>
+                                    <input type="date" id="endDate"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Equipo de Auditoría</label>
+                                    <input type="text" id="auditTeam"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Nombres separados por coma">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Objectives and Scope -->
+                        <div id="step3" class="form-step hidden">
+                            <h3 class="text-lg font-semibold mb-4 text-blue-600">Paso 3: Objetivos y Alcance</h3>
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Objetivo Principal de la Auditoría *</label>
+                                    <textarea id="auditObjective" rows="3" required
+                                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                              placeholder="Describir el objetivo principal de la auditoría conforme a las NIA..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Alcance de la Auditoría *</label>
+                                    <textarea id="auditScope" rows="3" required
+                                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                              placeholder="Definir el alcance, limitaciones y procedimientos de la auditoría..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Materialidad (Bs.)</label>
+                                    <input type="number" id="materiality" min="0" step="0.01"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                           placeholder="Importe de materialidad en bolivianos">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Riesgos Identificados</label>
+                                    <textarea id="identifiedRisks" rows="3"
+                                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                              placeholder="Describir los principales riesgos identificados..."></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Observaciones Adicionales</label>
+                                    <textarea id="additionalNotes" rows="3"
+                                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                              placeholder="Cualquier información adicional relevante..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Navigation -->
+                        <div class="flex justify-between pt-6 border-t border-gray-200">
+                            <button type="button" id="prevStep" class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors hidden">
+                                <i class="fas fa-arrow-left mr-2"></i>Anterior
+                            </button>
+                            <div class="flex space-x-4 ml-auto">
+                                <button type="button" id="clearForm" 
+                                        class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-times mr-2"></i>Limpiar
+                                </button>
+                                <button type="button" id="saveAsDraft" 
+                                        class="px-6 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors">
+                                    <i class="fas fa-save mr-2"></i>Guardar Borrador
+                                </button>
+                                <button type="button" id="nextStep" 
+                                        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                    Siguiente<i class="fas fa-arrow-right ml-2"></i>
+                                </button>
+                                <button type="submit" id="submitForm" 
+                                        class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors hidden">
+                                    <i class="fas fa-check mr-2"></i>Crear Auditoría
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Reports Section -->
+            <section id="reports" class="section">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-800 mb-6">Generador de Reportes Avanzado</h2>
+                            
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Auditoría</label>
+                                <select id="reportAuditSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Seleccionar auditoría...</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                <div class="template-card border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-pdf text-4xl text-red-500 mb-3"></i>
+                                        <h3 class="text-lg font-semibold mb-2">Reporte PDF</h3>
+                                        <p class="text-gray-600 text-sm mb-4">Genera reportes profesionales en formato PDF</p>
+                                        <button id="generatePDF" class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition-colors">
+                                            Generar PDF
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="template-card border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-excel text-4xl text-green-500 mb-3"></i>
+                                        <h3 class="text-lg font-semibold mb-2">Reporte Excel</h3>
+                                        <p class="text-gray-600 text-sm mb-4">Exporta datos en hojas de cálculo</p>
+                                        <button id="generateExcel" class="w-full bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors">
+                                            Generar Excel
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="template-card border border-gray-200 rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer">
+                                    <div class="text-center">
+                                        <i class="fas fa-file-word text-4xl text-blue-500 mb-3"></i>
+                                        <h3 class="text-lg font-semibold mb-2">Reporte Word</h3>
+                                        <p class="text-gray-600 text-sm mb-4">Documentos editables en formato Word</p>
+                                        <button id="generateWord" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                                            Generar Word
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border-t pt-6">
+                                <h3 class="text-lg font-semibold mb-4">Opciones de Reporte</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="includeCharts" class="mr-2" checked>
+                                            <span class="text-sm">Incluir gráficos y análisis</span>
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="includeRecommendations" class="mr-2" checked>
+                                            <span class="text-sm">Incluir recomendaciones</span>
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="includeAppendices" class="mr-2">
+                                            <span class="text-sm">Incluir anexos</span>
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="confidentialWatermark" class="mr-2">
+                                            <span class="text-sm">Marca de agua "Confidencial"</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h3 class="text-lg font-semibold mb-4">Reportes Recientes</h3>
+                            <div id="recentReports" class="space-y-3">
+                                <div class="text-gray-500 text-center py-4">
+                                    <i class="fas fa-file-alt text-2xl mb-2"></i>
+                                    <p class="text-sm">No hay reportes generados</p>
+                                </div>
+                            </div>
+                            <button id="clearReportsHistory" class="w-full mt-4 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                <i class="fas fa-trash mr-2"></i>Limpiar Historial
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Templates Section -->
+            <section id="templates" class="section">
+                <div class="bg-white rounded-lg card-shadow p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">Biblioteca de Plantillas Profesionales</h2>
+                        <div class="flex space-x-2">
+                            <button id="uploadTemplate" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-upload mr-2"></i>Subir Plantilla
+                            </button>
+                            <button onclick="downloadAllTemplates()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                                <i class="fas fa-download mr-2"></i>Descargar Todas
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Papeles de Trabajo -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/8af77d05-3fbe-4d5b-8aa1-cf4f6b70717b.png" alt="Plantilla de papeles de trabajo de auditoría con formato profesional boliviano, encabezados corporativos y secciones estructuradas según NIA" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Papeles de Trabajo</h3>
+                            <p class="text-gray-600 text-sm mb-4">Plantilla estándar para documentar procedimientos de auditoría conforme a NIA</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('papeles-trabajo')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('papeles-trabajo')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dictamen de Auditoría -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/e315d4c5-184b-4755-bc06-ecc75ca5ed9a.png" alt="Plantilla de dictamen de auditoría con formato oficial boliviano, membrete corporativo y estructura según normas NIA vigentes" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Dictamen de Auditoría</h3>
+                            <p class="text-gray-600 text-sm mb-4">Formato oficial para dictámenes según NIA y normativa boliviana</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('dictamen')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('dictamen')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Carta de Gerencia -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/7a1900f7-ac89-409c-b763-8d2bbce8f6d7.png" alt="Plantilla de carta de gerencia con diseño profesional boliviano, logos oficiales y formato para recomendaciones de auditoría" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Carta de Gerencia</h3>
+                            <p class="text-gray-600 text-sm mb-4">Comunicación formal de hallazgos y recomendaciones a la gerencia</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('carta-gerencia')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('carta-gerencia')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Programa de Auditoría -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/3eb0098f-5f21-42e4-b0cd-9da439e3da21.png" alt="Plantilla de programa de auditoría con checklist detallado boliviano, procedimientos paso a paso y formato de seguimiento profesional" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Programa de Auditoría</h3>
+                            <p class="text-gray-600 text-sm mb-4">Checklist detallado de procedimientos y plan de trabajo</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('programa-auditoria')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('programa-auditoria')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Análisis de Riesgos -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/be629415-16b2-4278-807f-8549078d040e.png" alt="Plantilla de análisis de riesgos con matriz colorida boliviana, escalas de evaluación y gráficos de impacto para auditoría" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Análisis de Riesgos</h3>
+                            <p class="text-gray-600 text-sm mb-4">Matriz completa de evaluación y gestión de riesgos de auditoría</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('analisis-riesgos')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('analisis-riesgos')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Control Interno -->
+                        <div class="template-card border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-all">
+                            <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/f41963e8-72c3-4866-929e-63851d8e5980.png" alt="Plantilla de control interno con diagramas de flujo bolivianos, evaluación de controles y formato de documentación profesional" class="w-full h-32 object-cover rounded mb-4">
+                            <h3 class="font-semibold mb-2">Control Interno</h3>
+                            <p class="text-gray-600 text-sm mb-4">Evaluación integral de sistemas de control interno</p>
+                            <div class="flex space-x-2">
+                                <button onclick="downloadTemplate('control-interno')" 
+                                        class="flex-1 bg-blue-600 text-white py-2 px-3 rounded text-sm hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-1"></i>Descargar
+                                </button>
+                                <button onclick="previewTemplate('control-interno')" 
+                                        class="px-3 py-2 bg-gray-500 text-white rounded text-sm hover:bg-gray-600 transition-colors">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Section -->
+            <section id="analytics" class="section">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Análisis de Tendencias</h3>
+                        <canvas id="trendsChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Distribución por Tipo</h3>
+                        <canvas id="typeChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Métricas de Rendimiento</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Tiempo Promedio:</span>
+                                <span class="font-semibold">28 días</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Eficiencia:</span>
+                                <span class="font-semibold text-green-600">95.2%</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Satisfacción Cliente:</span>
+                                <span class="font-semibold text-blue-600">4.8/5</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 bg-white rounded-lg card-shadow p-6">
+                        <h3 class="text-lg font-semibold mb-4">Reportes de Análisis</h3>
+                        <div class="space-y-3">
+                            <button onclick="generateAnalyticsReport('monthly')" 
+                                    class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                                <i class="fas fa-chart-bar mr-3 text-blue-600"></i>Reporte Mensual
+                            </button>
+                            <button onclick="generateAnalyticsReport('quarterly')" 
+                                    class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                                <i class="fas fa-chart-line mr-3 text-green-600"></i>Reporte Trimestral
+                            </button>
+                            <button onclick="generateAnalyticsReport('annual')" 
+                                    class="w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                                <i class="fas fa-chart-area mr-3 text-purple-600"></i>Reporte Anual
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings" class="section">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+                            <h3 class="text-lg font-semibold mb-4">Configuración General</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de la Firma</label>
+                                    <input type="text" id="firmName" value="Auditoría Profesional Bolivia S.R.L."
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Dirección</label>
+                                    <input type="text" id="firmAddress" value="Av. Arce #123, La Paz, Bolivia"
+                                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+                                        <input type="tel" id="firmPhone" value="+591-2-1234567"
+                                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                        <input type="email" id="firmEmail" value="contacto@auditpro.bo"
+                                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                <button onclick="saveSettings()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-save mr-2"></i>Guardar Configuración
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h3 class="text-lg font-semibold mb-4">Configuración de Reportes</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="autoSave" class="mr-2" checked>
+                                        <span class="text-sm">Guardado automático cada 5 minutos</span>
+                                    </label>
+                                </div>
+                                <div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="includeTimestamp" class="mr-2" checked>
+                                        <span class="text-sm">Incluir fecha y hora en reportes</span>
+                                    </label>
+                                </div>
+                                <div>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="companyWatermark" class="mr-2">
+                                        <span class="text-sm">Incluir marca de agua de la empresa</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="bg-white rounded-lg card-shadow p-6 mb-6">
+                            <h3 class="text-lg font-semibold mb-4">Gestión de Datos</h3>
+                            <div class="space-y-3">
+                                <button onclick="exportAllData()" 
+                                        class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                                    <i class="fas fa-download mr-2"></i>Exportar Datos
+                                </button>
+                                <button onclick="importData()" 
+                                        class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors">
+                                    <i class="fas fa-upload mr-2"></i>Importar Datos
+                                </button>
+                                <button onclick="clearAllData()" 
+                                        class="w-full bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors">
+                                    <i class="fas fa-trash mr-2"></i>Limpiar Todos los Datos
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg card-shadow p-6">
+                            <h3 class="text-lg font-semibold mb-4">Información del Sistema</h3>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Versión:</span>
+                                    <span class="font-semibold">1.0.0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Última Actualización:</span>
+                                    <span class="font-semibold">2024-01-15</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Auditorías:</span>
+                                    <span class="font-semibold" id="totalAuditsCount">0</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Espacio Usado:</span>
+                                    <span class="font-semibold" id="storageUsed">0 KB</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Audit Details Modal -->
+    <div id="auditModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 modal">
+        <div class="bg-white rounded-lg max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Detalles de Auditoría</h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modalContent" class="p-6">
+                <!-- Modal content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Preview Modal -->
+    <div id="templateModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 modal">
+        <div class="bg-white rounded-lg max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Vista Previa de Plantilla</h3>
+                    <button id="closeTemplateModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="templateModalContent" class="p-6">
+                <!-- Template preview content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 modal">
+        <div class="bg-white rounded-lg max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold">Mi Perfil</h3>
+                    <button id="closeProfileModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form id="profileForm" class="space-y-4">
+                    <div class="flex items-center space-x-6 mb-6">
+                        <div class="w-20 h-20 bg-blue-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+                            <span id="profileInitials">U</span>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-semibold" id="profileName">Usuario</h4>
+                            <p class="text-gray-600" id="profileTitle">Contador Público Autorizado</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nombre Completo</label>
+                            <input type="text" id="profileFullName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                            <input type="email" id="profileEmailField" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Empresa</label>
+                            <input type="text" id="profileCompany" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+                            <input type="tel" id="profilePhone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Matrícula Profesional</label>
+                            <input type="text" id="profileLicense" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4 pt-4">
+                        <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-save mr-2"></i>Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2">
+        <!-- Toasts will be added here dynamically -->
+    </div>
+
+    <script>
+        // Global variables
+        let audits = JSON.parse(localStorage.getItem('audits')) || [];
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let settings = JSON.parse(localStorage.getItem('settings')) || {
+            firmName: 'Auditoría Profesional Bolivia S.R.L.',
+            firmAddress: 'Av. Arce #123, La Paz, Bolivia',
+            firmPhone: '+591-2-1234567',
+            firmEmail: 'contacto@auditpro.bo',
+            autoSave: true,
+            includeTimestamp: true,
+            companyWatermark: false
+        };
+        let currentEditingId = null;
+        let currentStep = 1;
+        let totalSteps = 3;
+        let recentReports = JSON.parse(localStorage.getItem('recentReports')) || [];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+                checkAuthStatus();
+            }, 1500);
+        });
+
+        // Authentication Functions
+        function checkAuthStatus() {
+            if (currentUser) {
+                showMainApp();
+            } else {
+                showAuthSection();
+            }
+        }
+
+        function showAuthSection() {
+            document.getElementById('authSection').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+
+        function showMainApp() {
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            initializeApp();
+            updateUserInfo();
+        }
+
+        function showLoginForm() {
+            document.getElementById('loginForm').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('forgotPasswordForm').classList.add('hidden');
+        }
+
+        function showRegisterForm() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.remove('hidden');
+            document.getElementById('forgotPasswordForm').classList.add('hidden');
+        }
+
+        function showForgotPassword() {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('forgotPasswordForm').classList.remove('hidden');
+        }
+
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const icon = field.nextElementSibling.querySelector('i');
+            
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.className = 'fas fa-eye-slash text-gray-400 hover:text-gray-600';
+            } else {
+                field.type = 'password';
+                icon.className = 'fas fa-eye text-gray-400 hover:text-gray-600';
+            }
+        }
+
+        // Login Form Handler
+        document.getElementById('loginFormElement').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('rememberMe').checked;
+            
+            // Demo login - check if it's the demo account
+            if (email === 'admin@auditpro.bo' && password === 'admin123') {
+                const user = {
+                    id: 'demo',
+                    fullName: 'Administrador Demo',
+                    email: email,
+                    company: 'AuditPro Bolivia Demo',
+                    phone: '+591 2 1234567',
+                    license: 'DEMO-001',
+                    role: 'admin',
+                    loginDate: new Date().toISOString()
+                };
+                
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                
+                if (remember) {
+                    localStorage.setItem('rememberLogin', 'true');
+                }
+                
+                showToast('¡Bienvenido! Sesión iniciada correctamente', 'success');
+                showMainApp();
+                return;
+            }
+            
+            // Check registered users
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                const loginUser = { ...user };
+                delete loginUser.password; // Remove password from session
+                loginUser.loginDate = new Date().toISOString();
+                
+                currentUser = loginUser;
+                localStorage.setItem('currentUser', JSON.stringify(loginUser));
+                
+                if (remember) {
+                    localStorage.setItem('rememberLogin', 'true');
+                }
+                
+                showToast('¡Bienvenido! Sesión iniciada correctamente', 'success');
+                showMainApp();
+            } else {
+                showToast('Credenciales incorrectas. Verifique su email y contraseña.', 'error');
+            }
+        });
+
+        // Register Form Handler
+        document.getElementById('registerFormElement').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('registerFullName').value;
+            const email = document.getElementById('registerEmail').value;
+            const company = document.getElementById('registerCompany').value;
+            const phone = document.getElementById('registerPhone').value;
+            const license = document.getElementById('registerLicense').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const agreeTerms = document.getElementById('agreeTerms').checked;
+            
+            // Validation
+            if (!agreeTerms) {
+                showToast('Debe aceptar los términos y condiciones', 'error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showToast('Las contraseñas no coinciden', 'error');
+                return;
+            }
+            
+            if (password.length < 8) {
+                showToast('La contraseña debe tener al menos 8 caracteres', 'error');
+                return;
+            }
+            
+            // Check if email already exists
+            if (users.some(u => u.email === email)) {
+                showToast('Ya existe una cuenta con este email', 'error');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                id: Date.now().toString(),
+                fullName: fullName,
+                email: email,
+                company: company,
+                phone: phone,
+                license: license,
+                password: password, // In a real app, this should be hashed
+                role: 'auditor',
+                createdDate: new Date().toISOString()
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            showToast('Cuenta creada exitosamente. Ahora puedes iniciar sesión.', 'success');
+            showLoginForm();
+        });
+
+        // Forgot Password Handler
+        document.getElementById('forgotPasswordFormElement').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('forgotEmail').value;
+            
+            // Simulate sending recovery email
+            if (users.some(u => u.email === email) || email === 'admin@auditpro.bo') {
+                showToast('Se ha enviado un enlace de recuperación a tu email', 'success');
+                setTimeout(() => {
+                    showLoginForm();
+                }, 2000);
+            } else {
+                showToast('No existe una cuenta con este email', 'error');
+            }
+        });
+
+        // Password Strength Checker
+        document.getElementById('registerPassword').addEventListener('input', function(e) {
+            const password = e.target.value;
+            const strengthDiv = document.getElementById('passwordStrength');
+            
+            if (password.length === 0) {
+                strengthDiv.textContent = '';
+                return;
+            }
+            
+            let strength = 0;
+            let feedback = [];
+            
+            if (password.length >= 8) strength++;
+            else feedback.push('al menos 8 caracteres');
+            
+            if (/[A-Z]/.test(password)) strength++;
+            else feedback.push('una mayúscula');
+            
+            if (/[a-z]/.test(password)) strength++;
+            else feedback.push('una minúscula');
+            
+            if (/[0-9]/.test(password)) strength++;
+            else feedback.push('un número');
+            
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            else feedback.push('un símbolo');
+            
+            const colors = ['text-red-500', 'text-red-400', 'text-yellow-500', 'text-yellow-400', 'text-green-500'];
+            const labels = ['Muy débil', 'Débil', 'Regular', 'Buena', 'Fuerte'];
+            
+            strengthDiv.className = `mt-1 text-xs ${colors[strength - 1]}`;
+            strengthDiv.textContent = `Contraseña: ${labels[strength - 1]}`;
+            
+            if (feedback.length > 0 && strength < 4) {
+                strengthDiv.textContent += ` (falta: ${feedback.join(', ')})`;
+            }
+        });
+
+        function logout() {
+            if (confirm('¿Está seguro de que desea cerrar sesión?')) {
+                currentUser = null;
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('rememberLogin');
+                showToast('Sesión cerrada correctamente', 'success');
+                showAuthSection();
+                showLoginForm();
+            }
+        }
+
+        function updateUserInfo() {
+            if (!currentUser) return;
+            
+            const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').toUpperCase();
+            
+            document.getElementById('userInitials').textContent = initials;
+            document.getElementById('userName').textContent = currentUser.fullName.split(' ')[0];
+            document.getElementById('userFullName').textContent = currentUser.fullName;
+            document.getElementById('userEmail').textContent = currentUser.email;
+        }
+
+        // User Profile Functions
+        function showProfile() {
+            if (!currentUser) return;
+            
+            document.getElementById('profileInitials').textContent = currentUser.fullName.split(' ').map(n => n[0]).join('').toUpperCase();
+            document.getElementById('profileName').textContent = currentUser.fullName;
+            document.getElementById('profileFullName').value = currentUser.fullName;
+            document.getElementById('profileEmailField').value = currentUser.email;
+            document.getElementById('profileCompany').value = currentUser.company || '';
+            document.getElementById('profilePhone').value = currentUser.phone || '';
+            document.getElementById('profileLicense').value = currentUser.license || '';
+            
+            document.getElementById('profileModal').classList.remove('hidden');
+            document.getElementById('profileModal').classList.add('flex');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.add('hidden');
+            document.getElementById('profileModal').classList.remove('flex');
+        }
+
+        // Profile Form Handler
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('profileFullName').value;
+            const email = document.getElementById('profileEmailField').value;
+            const company = document.getElementById('profileCompany').value;
+            const phone = document.getElementById('profilePhone').value;
+            const license = document.getElementById('profileLicense').value;
+            
+            // Update current user
+            currentUser.fullName = fullName;
+            currentUser.email = email;
+            currentUser.company = company;
+            currentUser.phone = phone;
+            currentUser.license = license;
+            
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            
+            // Update in users array if not demo
+            if (currentUser.id !== 'demo') {
+                const userIndex = users.findIndex(u => u.id === currentUser.id);
+                if (userIndex !== -1) {
+                    users[userIndex] = { ...users[userIndex], ...currentUser };
+                    localStorage.setItem('users', JSON.stringify(users));
+                }
+            }
+            
+            updateUserInfo();
+            closeProfileModal();
+            showToast('Perfil actualizado exitosamente', 'success');
+        });
+
+        // User Dropdown Toggle
+        document.getElementById('userProfileBtn').addEventListener('click', function() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.classList.toggle('hidden');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('userDropdown');
+            const button = document.getElementById('userProfileBtn');
+            
+            if (!dropdown.contains(e.target) && !button.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        function initializeApp() {
+            setupNavigation();
+            setupEventListeners();
+            updateDateTime();
+            updateDashboard();
+            loadAudits();
+            updateReportSelector();
+            loadSettings();
+            initializeCharts();
+            
+            // Update date/time every minute
+            setInterval(updateDateTime, 60000);
+            
+            // Auto-save functionality
+            if (settings.autoSave) {
+                setInterval(autoSave, 300000); // Every 5 minutes
+            }
+        }
+
+        function setupNavigation() {
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const sections = document.querySelectorAll('.section');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetSection = this.getAttribute('data-section');
+                    
+                    // Remove active class from all buttons and sections
+                    navButtons.forEach(btn => {
+                        btn.classList.remove('active', 'border-blue-500', 'text-blue-600');
+                        btn.classList.add('text-gray-600');
+                    });
+                    sections.forEach(section => section.classList.remove('active'));
+                    
+                    // Add active class to current button
+                    this.classList.remove('text-gray-600');
+                    this.classList.add('active', 'border-blue-500', 'text-blue-600');
+                    
+                    // Show target section
+                    document.getElementById(targetSection).classList.add('active');
+                    
+                    // Load section-specific data
+                    if (targetSection === 'analytics') {
+                        loadAnalytics();
+                    }
+                });
+            });
+        }
+
+        function setupEventListeners() {
+            // Form navigation
+            document.getElementById('nextStep').addEventListener('click', nextStep);
+            document.getElementById('prevStep').addEventListener('click', prevStep);
+            document.getElementById('auditForm').addEventListener('submit', handleAuditSubmit);
+            document.getElementById('clearForm').addEventListener('click', clearAuditForm);
+            document.getElementById('saveAsDraft').addEventListener('click', saveAsDraft);
+            
+            // Search and filter
+            document.getElementById('searchAudits').addEventListener('input', filterAudits);
+            document.getElementById('filterStatus').addEventListener('change', filterAudits);
+            document.getElementById('filterType').addEventListener('change', filterAudits);
+            
+            // Report generation
+            document.getElementById('generatePDF').addEventListener('click', generatePDFReport);
+            document.getElementById('generateExcel').addEventListener('click', generateExcelReport);
+            document.getElementById('generateWord').addEventListener('click', generateWordReport);
+            
+            // Modals
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('closeTemplateModal').addEventListener('click', closeTemplateModal);
+            document.getElementById('closeProfileModal').addEventListener('click', closeProfileModal);
+            
+            // Dashboard refresh
+            document.getElementById('refreshDashboard').addEventListener('click', updateDashboard);
+            
+            // Export audits
+            document.getElementById('exportAudits').addEventListener('click', exportAudits);
+            
+            // Input validation
+            setupFormValidation();
+        }
+
+        function setupFormValidation() {
+            const companyName = document.getElementById('companyName');
+            const companyNit = document.getElementById('companyNit');
+            
+            companyName.addEventListener('blur', validateCompanyName);
+            companyNit.addEventListener('blur', validateNIT);
+        }
+
+        function validateCompanyName() {
+            const input = document.getElementById('companyName');
+            const error = document.getElementById('companyNameError');
+            
+            if (input.value.length < 3) {
+                error.textContent = 'El nombre debe tener al menos 3 caracteres';
+                error.classList.remove('hidden');
+                input.classList.add('border-red-500');
+                return false;
+            } else {
+                error.classList.add('hidden');
+                input.classList.remove('border-red-500');
+                return true;
+            }
+        }
+
+        function validateNIT() {
+            const input = document.getElementById('companyNit');
+            const error = document.getElementById('companyNitError');
+            const nitPattern = /^[0-9]+(-[0-9])?$/;
+            
+            if (!nitPattern.test(input.value)) {
+                error.textContent = 'Formato de NIT inválido. Use: 123456023-8';
+                error.classList.remove('hidden');
+                input.classList.add('border-red-500');
+                return false;
+            } else {
+                error.classList.add('hidden');
+                input.classList.remove('border-red-500');
+                return true;
+            }
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) {
+                if (validateCurrentStep()) {
+                    document.getElementById(`step${currentStep}`).classList.add('hidden');
+                    currentStep++;
+                    document.getElementById(`step${currentStep}`).classList.remove('hidden');
+                    updateFormProgress();
+                    updateNavigationButtons();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                document.getElementById(`step${currentStep}`).classList.add('hidden');
+                currentStep--;
+                document.getElementById(`step${currentStep}`).classList.remove('hidden');
+                updateFormProgress();
+                updateNavigationButtons();
+            }
+        }
+
+        function validateCurrentStep() {
+            const step = document.getElementById(`step${currentStep}`);
+            const requiredInputs = step.querySelectorAll('[required]');
+            let isValid = true;
+            
+            requiredInputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.classList.add('border-red-500');
+                    isValid = false;
+                } else {
+                    input.classList.remove('border-red-500');
+                }
+            });
+            
+            if (!isValid) {
+                showToast('Por favor complete todos los campos obligatorios', 'error');
+            }
+            
+            return isValid;
+        }
+
+        function updateFormProgress() {
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            document.getElementById('formProgress').textContent = `(Paso ${currentStep} de ${totalSteps})`;
+        }
+
+        function updateNavigationButtons() {
+            const prevBtn = document.getElementById('prevStep');
+            const nextBtn = document.getElementById('nextStep');
+            const submitBtn = document.getElementById('submitForm');
+            
+            if (currentStep === 1) {
+                prevBtn.classList.add('hidden');
+            } else {
+                prevBtn.classList.remove('hidden');
+            }
+            
+            if (currentStep === totalSteps) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+                submitBtn.textContent = currentEditingId ? 'Actualizar Auditoría' : 'Crear Auditoría';
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric', 
+                hour: '2-digit', 
+                minute: '2-digit',
+                timeZone: 'America/La_Paz'
+            };
+            document.getElementById('currentDateTime').textContent = now.toLocaleString('es-BO', options);
+        }
+
+        function handleAuditSubmit(e) {
+            e.preventDefault();
+            
+            if (!validateCurrentStep()) return;
+            
+            const formData = {
+                id: currentEditingId || Date.now().toString(),
+                companyName: document.getElementById('companyName').value,
+                companyNit: document.getElementById('companyNit').value,
+                companyAddress: document.getElementById('companyAddress').value,
+                companyPhone: document.getElementById('companyPhone').value,
+                companyEmail: document.getElementById('companyEmail').value,
+                legalRepresentative: document.getElementById('legalRepresentative').value,
+                auditType: document.getElementById('auditType').value,
+                auditPeriod: document.getElementById('auditPeriod').value,
+                mainAuditor: document.getElementById('mainAuditor').value,
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value,
+                auditTeam: document.getElementById('auditTeam').value,
+                auditObjective: document.getElementById('auditObjective').value,
+                auditScope: document.getElementById('auditScope').value,
+                materiality: document.getElementById('materiality').value,
+                identifiedRisks: document.getElementById('identifiedRisks').value,
+                additionalNotes: document.getElementById('additionalNotes').value,
+                status: 'active',
+                createdBy: currentUser.id,
+                createdDate: currentEditingId ? audits.find(a => a.id === currentEditingId).createdDate : new Date().toISOString(),
+                lastModified: new Date().toISOString()
+            };
+
+            if (currentEditingId) {
+                const index = audits.findIndex(a => a.id === currentEditingId);
+                audits[index] = formData;
+                currentEditingId = null;
+                showToast('Auditoría actualizada exitosamente', 'success');
+            } else {
+                audits.push(formData);
+                showToast('Auditoría creada exitosamente', 'success');
+            }
+            
+            localStorage.setItem('audits', JSON.stringify(audits));
+            clearAuditForm();
+            updateDashboard();
+            loadAudits();
+            updateReportSelector();
+            
+            // Switch to audits view
+            document.querySelector('[data-section="audits"]').click();
+        }
+
+        function saveAsDraft() {
+            const formData = {
+                id: Date.now().toString() + '_draft',
+                companyName: document.getElementById('companyName').value,
+                companyNit: document.getElementById('companyNit').value,
+                status: 'draft',
+                createdBy: currentUser.id,
+                createdDate: new Date().toISOString(),
+                lastModified: new Date().toISOString()
+            };
+            
+            let drafts = JSON.parse(localStorage.getItem('drafts')) || [];
+            drafts.push(formData);
+            localStorage.setItem('drafts', JSON.stringify(drafts));
+            
+            showToast('Borrador guardado exitosamente', 'info');
+        }
+
+        function clearAuditForm() {
+            document.getElementById('auditForm').reset();
+            currentEditingId = null;
+            currentStep = 1;
+            
+            // Hide all steps except first
+            for (let i = 2; i <= totalSteps; i++) {
+                document.getElementById(`step${i}`).classList.add('hidden');
+            }
+            document.getElementById('step1').classList.remove('hidden');
+            
+            updateFormProgress();
+            updateNavigationButtons();
+            document.getElementById('formTitle').textContent = 'Nueva Auditoría Financiera';
+            
+            // Remove validation errors
+            document.querySelectorAll('.border-red-500').forEach(el => {
+                el.classList.remove('border-red-500');
+            });
+            document.querySelectorAll('.text-red-500').forEach(el => {
+                el.classList.add('hidden');
+            });
+        }
+
+        function updateDashboard() {
+            const activeCount = audits.filter(audit => audit.status === 'active').length;
+            const completedCount = audits.filter(audit => audit.status === 'completed').length;
+            const totalReports = recentReports.length;
+            
+            document.getElementById('activeAudits').textContent = activeCount;
+            document.getElementById('completedAudits').textContent = completedCount;
+            document.getElementById('totalReports').textContent = totalReports;
+            
+            updateRecentAudits();
+            updateStorageInfo();
+        }
+
+        function updateRecentAudits() {
+            const recentAuditsContainer = document.getElementById('recentAudits');
+            const recentAudits = audits.slice(-5).reverse();
+            
+            if (recentAudits.length === 0) {
+                recentAuditsContainer.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-folder-open text-4xl mb-4"></i>
+                        <p>No hay auditorías registradas. Crea tu primera auditoría.</p>
+                        <button onclick="document.querySelector('[data-section=new-audit]').click()" 
+                                class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            Crear Primera Auditoría
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            recentAuditsContainer.innerHTML = recentAudits.map(audit => `
+                <div class="audit-card bg-gray-50 p-4 rounded-lg">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-800">${audit.companyName}</h3>
+                            <p class="text-sm text-gray-600">NIT: ${audit.companyNit}</p>
+                            <p class="text-sm text-gray-600">${getAuditTypeText(audit.auditType)} - ${audit.auditPeriod}</p>
+                            <p class="text-xs text-gray-500 mt-2">Auditor: ${audit.mainAuditor}</p>
+                            <p class="text-xs text-gray-500">Último cambio: ${formatDate(audit.lastModified)}</p>
+                        </div>
+                        <div class="flex flex-col items-end space-y-2">
+                            <span class="px-2 py-1 text-xs rounded-full text-white status-${audit.status}">
+                                ${getStatusText(audit.status)}
+                            </span>
+                            <button onclick="viewAudit('${audit.id}')" 
+                                    class="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors">
+                                Ver Detalles
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadAudits() {
+            const auditsContainer = document.getElementById('auditsContainer');
+            
+            if (audits.length === 0) {
+                auditsContainer.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-search text-4xl mb-4"></i>
+                        <p>No se encontraron auditorías.</p>
+                        <button onclick="document.querySelector('[data-section=new-audit]').click()" 
+                                class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            Crear Primera Auditoría
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            auditsContainer.innerHTML = audits.map(audit => `
+                <div class="audit-card bg-white border border-gray-200 p-6 rounded-lg mb-4">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-3 mb-2">
+                                <h3 class="text-lg font-semibold text-gray-800">${audit.companyName}</h3>
+                                <span class="px-3 py-1 text-xs rounded-full text-white status-${audit.status}">
+                                    ${getStatusText(audit.status)}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600 mb-3">
+                                <div><strong>NIT:</strong> ${audit.companyNit}</div>
+                                <div><strong>Tipo:</strong> ${getAuditTypeText(audit.auditType)}</div>
+                                <div><strong>Período:</strong> ${audit.auditPeriod}</div>
+                                <div><strong>Auditor:</strong> ${audit.mainAuditor}</div>
+                                <div><strong>Inicio:</strong> ${formatDate(audit.startDate)}</div>
+                                <div><strong>Fin Est.:</strong> ${formatDate(audit.endDate) || 'No definida'}</div>
+                            </div>
+                            <div class="text-sm text-gray-700">
+                                <p><strong>Objetivo:</strong> ${audit.auditObjective ? audit.auditObjective.substring(0, 100) + '...' : 'No definido'}</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col space-y-2 ml-4">
+                            <button onclick="viewAudit('${audit.id}')" 
+                                    class="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-eye mr-1"></i>Ver
+                            </button>
+                            <button onclick="editAudit('${audit.id}')" 
+                                    class="px-4 py-2 bg-yellow-600 text-white text-sm rounded hover:bg-yellow-700 transition-colors">
+                                <i class="fas fa-edit mr-1"></i>Editar
+                            </button>
+                            <button onclick="duplicateAudit('${audit.id}')" 
+                                    class="px-4 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700 transition-colors">
+                                <i class="fas fa-copy mr-1"></i>Duplicar
+                            </button>
+                            <button onclick="toggleStatus('${audit.id}')" 
+                                    class="px-4 py-2 bg-gray-600 text-white text-sm rounded hover:bg-gray-700 transition-colors">
+                                <i class="fas fa-toggle-on mr-1"></i>Estado
+                            </button>
+                            <button onclick="deleteAudit('${audit.id}')" 
+                                    class="px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 transition-colors">
+                                <i class="fas fa-trash mr-1"></i>Eliminar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterAudits() {
+            const searchTerm = document.getElementById('searchAudits').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+            const typeFilter = document.getElementById('filterType').value;
+            
+            let filteredAudits = audits.filter(audit => {
+                const matchesSearch = audit.companyName.toLowerCase().includes(searchTerm) ||
+                                    audit.companyNit.includes(searchTerm) ||
+                                    audit.mainAuditor.toLowerCase().includes(searchTerm);
+                const matchesStatus = !statusFilter || audit.status === statusFilter;
+                const matchesType = !typeFilter || audit.auditType === typeFilter;
+                
+                return matchesSearch && matchesStatus && matchesType;
+            });
+            
+            displayFilteredAudits(filteredAudits);
+        }
+
+        function displayFilteredAudits(filteredAudits) {
+            const auditsContainer = document.getElementById('auditsContainer');
+            
+            if (filteredAudits.length === 0) {
+                auditsContainer.innerHTML = `
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-search text-4xl mb-4"></i>
+                        <p>No se encontraron auditorías que coincidan con los filtros.</p>
+                        <button onclick="clearFilters()" class="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                            Limpiar Filtros
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Use filtered audits for display
+            const originalAudits = [...audits];
+            audits = filteredAudits;
+            loadAudits();
+            audits = originalAudits;
+        }
+
+        function clearFilters() {
+            document.getElementById('searchAudits').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterType').value = '';
+            loadAudits();
+        }
+
+        function viewAudit(id) {
+            const audit = audits.find(a => a.id === id);
+            if (!audit) return;
+            
+            const modalContent = document.getElementById('modalContent');
+            modalContent.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-4 text-blue-600">Información de la Empresa</h4>
+                        <div class="space-y-3 text-sm">
+                            <div><strong>Nombre:</strong> ${audit.companyName}</div>
+                            <div><strong>NIT:</strong> ${audit.companyNit}</div>
+                            <div><strong>Dirección:</strong> ${audit.companyAddress || 'No especificada'}</div>
+                            <div><strong>Teléfono:</strong> ${audit.companyPhone || 'No especificado'}</div>
+                            <div><strong>Email:</strong> ${audit.companyEmail || 'No especificado'}</div>
+                            <div><strong>Rep. Legal:</strong> ${audit.legalRepresentative || 'No especificado'}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-4 text-blue-600">Detalles de Auditoría</h4>
+                        <div class="space-y-3 text-sm">
+                            <div><strong>Tipo:</strong> ${getAuditTypeText(audit.auditType)}</div>
+                            <div><strong>Período:</strong> ${audit.auditPeriod}</div>
+                            <div><strong>Auditor Principal:</strong> ${audit.mainAuditor}</div>
+                            <div><strong>Equipo:</strong> ${audit.auditTeam || 'Solo auditor principal'}</div>
+                            <div><strong>Fecha Inicio:</strong> ${formatDate(audit.startDate)}</div>
+                            <div><strong>Fecha Fin Est.:</strong> ${formatDate(audit.endDate) || 'No definida'}</div>
+                            <div><strong>Estado:</strong> 
+                                <span class="px-2 py-1 text-xs rounded-full text-white status-${audit.status}">
+                                    ${getStatusText(audit.status)}
+                                </span>
+                            </div>
+                            <div><strong>Materialidad:</strong> ${audit.materiality ? 'Bs. ' + audit.materiality : 'No definida'}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 space-y-4">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Objetivo de la Auditoría</h4>
+                        <div class="p-4 bg-gray-100 rounded-lg text-sm">${audit.auditObjective}</div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Alcance de la Auditoría</h4>
+                        <div class="p-4 bg-gray-100 rounded-lg text-sm">${audit.auditScope}</div>
+                    </div>
+                    ${audit.identifiedRisks ? `
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Riesgos Identificados</h4>
+                        <div class="p-4 bg-yellow-50 rounded-lg text-sm">${audit.identifiedRisks}</div>
+                    </div>
+                    ` : ''}
+                    ${audit.additionalNotes ? `
+                    <div>
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Observaciones Adicionales</h4>
+                        <div class="p-4 bg-blue-50 rounded-lg text-sm">${audit.additionalNotes}</div>
+                    </div>
+                    ` : ''}
+                </div>
+                
+                <div class="flex flex-wrap gap-2 pt-6 border-t border-gray-200">
+                    <button onclick="generatePDFReport('${id}')" 
+                            class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors">
+                        <i class="fas fa-file-pdf mr-2"></i>PDF
+                    </button>
+                    <button onclick="generateExcelReport('${id}')" 
+                            class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors">
+                        <i class="fas fa-file-excel mr-2"></i>Excel
+                    </button>
+                    <button onclick="generateWordReport('${id}')" 
+                            class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-file-word mr-2"></i>Word
+                    </button>
+                    <button onclick="editAudit('${id}'); closeModal();" 
+                            class="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700 transition-colors">
+                        <i class="fas fa-edit mr-2"></i>Editar
+                    </button>
+                    <button onclick="duplicateAudit('${id}'); closeModal();" 
+                            class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-copy mr-2"></i>Duplicar
+                    </button>
+                </div>
+                
+                <div class="mt-6 pt-4 border-t border-gray-200 text-xs text-gray-500">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>Creado: ${formatDateTime(audit.createdDate)}</div>
+                        <div>Última modificación: ${formatDateTime(audit.lastModified)}</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('auditModal').classList.remove('hidden');
+            document.getElementById('auditModal').classList.add('flex');
+        }
+
+        function editAudit(id) {
+            const audit = audits.find(a => a.id === id);
+            if (!audit) return;
+            
+            // Fill form with audit data
+            document.getElementById('companyName').value = audit.companyName || '';
+            document.getElementById('companyNit').value = audit.companyNit || '';
+            document.getElementById('companyAddress').value = audit.companyAddress || '';
+            document.getElementById('companyPhone').value = audit.companyPhone || '';
+            document.getElementById('companyEmail').value = audit.companyEmail || '';
+            document.getElementById('legalRepresentative').value = audit.legalRepresentative || '';
+            document.getElementById('auditType').value = audit.auditType || '';
+            document.getElementById('auditPeriod').value = audit.auditPeriod || '';
+            document.getElementById('mainAuditor').value = audit.mainAuditor || '';
+            document.getElementById('startDate').value = audit.startDate || '';
+            document.getElementById('endDate').value = audit.endDate || '';
+            document.getElementById('auditTeam').value = audit.auditTeam || '';
+            document.getElementById('auditObjective').value = audit.auditObjective || '';
+            document.getElementById('auditScope').value = audit.auditScope || '';
+            document.getElementById('materiality').value = audit.materiality || '';
+            document.getElementById('identifiedRisks').value = audit.identifiedRisks || '';
+            document.getElementById('additionalNotes').value = audit.additionalNotes || '';
+            
+            currentEditingId = id;
+            document.getElementById('formTitle').textContent = 'Editar Auditoría';
+            
+            // Switch to new audit section
+            document.querySelector('[data-section="new-audit"]').click();
+        }
+
+        function duplicateAudit(id) {
+            const audit = audits.find(a => a.id === id);
+            if (!audit) return;
+            
+            const duplicatedAudit = {
+                ...audit,
+                id: Date.now().toString(),
+                companyName: audit.companyName + ' (Copia)',
+                status: 'active',
+                createdBy: currentUser.id,
+                createdDate: new Date().toISOString(),
+                lastModified: new Date().toISOString()
+            };
+            
+            audits.push(duplicatedAudit);
+            localStorage.setItem('audits', JSON.stringify(audits));
+            loadAudits();
+            updateDashboard();
+            updateReportSelector();
+            showToast('Auditoría duplicada exitosamente', 'success');
+        }
+
+        function deleteAudit(id) {
+            if (confirm('¿Está seguro de que desea eliminar esta auditoría? Esta acción no se puede deshacer.')) {
+                audits = audits.filter(a => a.id !== id);
+                localStorage.setItem('audits', JSON.stringify(audits));
+                loadAudits();
+                updateDashboard();
+                updateReportSelector();
+                showToast('Auditoría eliminada exitosamente', 'success');
+            }
+        }
+
+        function toggleStatus(id) {
+            const audit = audits.find(a => a.id === id);
+            if (!audit) return;
+            
+            const statusOptions = ['active', 'pending', 'completed', 'cancelled'];
+            const currentIndex = statusOptions.indexOf(audit.status);
+            const nextIndex = (currentIndex + 1) % statusOptions.length;
+            
+            audit.status = statusOptions[nextIndex];
+            audit.lastModified = new Date().toISOString();
+            
+            localStorage.setItem('audits', JSON.stringify(audits));
+            loadAudits();
+            updateDashboard();
+            showToast(`Estado actualizado a: ${getStatusText(audit.status)}`, 'success');
+        }
+
+        function closeModal() {
+            document.getElementById('auditModal').classList.add('hidden');
+            document.getElementById('auditModal').classList.remove('flex');
+        }
+
+        function closeTemplateModal() {
+            document.getElementById('templateModal').classList.add('hidden');
+            document.getElementById('templateModal').classList.remove('flex');
+        }
+
+        function updateReportSelector() {
+            const selector = document.getElementById('reportAuditSelect');
+            selector.innerHTML = '<option value="">Seleccionar auditoría...</option>';
+            
+            audits.forEach(audit => {
+                const option = document.createElement('option');
+                option.value = audit.id;
+                option.textContent = `${audit.companyName} - ${getAuditTypeText(audit.auditType)} (${audit.auditPeriod})`;
+                selector.appendChild(option);
+            });
+        }
+
+        function generatePDFReport(specificAuditId = null) {
+            const auditId = specificAuditId || document.getElementById('reportAuditSelect').value;
+            
+            if (!auditId) {
+                showToast('Por favor seleccione una auditoría', 'error');
+                return;
+            }
+            
+            const audit = audits.find(a => a.id === auditId);
+            if (!audit) {
+                showToast('Auditoría no encontrada', 'error');
+                return;
+            }
+            
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Header with company info
+                doc.setFontSize(18);
+                doc.setFont(undefined, 'bold');
+                doc.text('REPORTE DE AUDITORÍA FINANCIERA', 105, 20, { align: 'center' });
+                
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'normal');
+                doc.text(settings.firmName, 105, 30, { align: 'center' });
+                doc.text('Conforme a Normas Internacionales de Auditoría (NIA)', 105, 40, { align: 'center' });
+                
+                // Add line
+                doc.setLineWidth(0.5);
+                doc.line(20, 45, 190, 45);
+                
+                // Company Info Section
+                let yPos = 55;
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('INFORMACIÓN DE LA EMPRESA', 20, yPos);
+                
+                yPos += 10;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                
+                const companyInfo = [
+                    `Nombre: ${audit.companyName}`,
+                    `NIT: ${audit.companyNit}`,
+                    `Dirección: ${audit.companyAddress || 'No especificada'}`,
+                    `Teléfono: ${audit.companyPhone || 'No especificado'}`,
+                    `Email: ${audit.companyEmail || 'No especificado'}`,
+                    `Representante Legal: ${audit.legalRepresentative || 'No especificado'}`
+                ];
+                
+                companyInfo.forEach(info => {
+                    doc.text(info, 20, yPos);
+                    yPos += 7;
+                });
+                
+                // Audit Details Section
+                yPos += 10;
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('DETALLES DE LA AUDITORÍA', 20, yPos);
+                
+                yPos += 10;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                
+                const auditInfo = [
+                    `Tipo de Auditoría: ${getAuditTypeText(audit.auditType)}`,
+                    `Período: ${audit.auditPeriod}`,
+                    `Auditor Principal: ${audit.mainAuditor}`,
+                    `Equipo de Auditoría: ${audit.auditTeam || 'Solo auditor principal'}`,
+                    `Fecha de Inicio: ${formatDate(audit.startDate)}`,
+                    `Fecha Estimada de Fin: ${formatDate(audit.endDate) || 'No definida'}`,
+                    `Estado: ${getStatusText(audit.status)}`,
+                    `Materialidad: ${audit.materiality ? 'Bs. ' + audit.materiality : 'No definida'}`
+                ];
+                
+                auditInfo.forEach(info => {
+                    doc.text(info, 20, yPos);
+                    yPos += 7;
+                });
+                
+                // Objective Section
+                yPos += 10;
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('OBJETIVO DE LA AUDITORÍA', 20, yPos);
+                
+                yPos += 10;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const objectiveLines = doc.splitTextToSize(audit.auditObjective, 170);
+                doc.text(objectiveLines, 20, yPos);
+                yPos += objectiveLines.length * 5 + 10;
+                
+                // Check if we need a new page
+                if (yPos > 250) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                
+                // Scope Section
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('ALCANCE DE LA AUDITORÍA', 20, yPos);
+                
+                yPos += 10;
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const scopeLines = doc.splitTextToSize(audit.auditScope, 170);
+                doc.text(scopeLines, 20, yPos);
+                yPos += scopeLines.length * 5 + 10;
+                
+                // Risks Section (if exists)
+                if (audit.identifiedRisks) {
+                    if (yPos > 250) {
+                        doc.addPage();
+                        yPos = 20;
+                    }
+                    
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('RIESGOS IDENTIFICADOS', 20, yPos);
+                    
+                    yPos += 10;
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'normal');
+                    const risksLines = doc.splitTextToSize(audit.identifiedRisks, 170);
+                    doc.text(risksLines, 20, yPos);
+                    yPos += risksLines.length * 5 + 10;
+                }
+                
+                // Footer
+                const pageCount = doc.internal.getNumberOfPages();
+                for (let i = 1; i <= pageCount; i++) {
+                    doc.setPage(i);
+                    doc.setFontSize(8);
+                    doc.setFont(undefined, 'normal');
+                    doc.text(`Generado el: ${new Date().toLocaleDateString('es-BO')} a las ${new Date().toLocaleTimeString('es-BO')}`, 20, 285);
+                    doc.text(`${settings.firmName} - ${settings.firmAddress}`, 20, 292);
+                    doc.text(`Página ${i} de ${pageCount}`, 190, 292, { align: 'right' });
+                }
+                
+                const filename = `Auditoria_${audit.companyName.replace(/\s+/g, '_')}_${audit.auditPeriod}.pdf`;
+                doc.save(filename);
+                
+                // Track report generation
+                trackReportGeneration('PDF', audit, filename);
+                showToast('Reporte PDF generado exitosamente', 'success');
+                
+            } catch (error) {
+                console.error('Error generating PDF:', error);
+                showToast('Error al generar el reporte PDF', 'error');
+            }
+        }
+
+        function generateExcelReport(specificAuditId = null) {
+            const auditId = specificAuditId || document.getElementById('reportAuditSelect').value;
+            
+            if (!auditId) {
+                showToast('Por favor seleccione una auditoría', 'error');
+                return;
+            }
+            
+            const audit = audits.find(a => a.id === auditId);
+            if (!audit) {
+                showToast('Auditoría no encontrada', 'error');
+                return;
+            }
+            
+            try {
+                const workbook = XLSX.utils.book_new();
+                
+                // Main Information Sheet
+                const mainData = [
+                    ['REPORTE DE AUDITORÍA FINANCIERA'],
+                    [settings.firmName],
+                    ['Conforme a Normas Internacionales de Auditoría (NIA)'],
+                    [''],
+                    ['INFORMACIÓN DE LA EMPRESA'],
+                    ['Nombre', audit.companyName],
+                    ['NIT', audit.companyNit],
+                    ['Dirección', audit.companyAddress || 'No especificada'],
+                    ['Teléfono', audit.companyPhone || 'No especificado'],
+                    ['Email', audit.companyEmail || 'No especificado'],
+                    ['Representante Legal', audit.legalRepresentative || 'No especificado'],
+                    [''],
+                    ['DETALLES DE AUDITORÍA'],
+                    ['Tipo de Auditoría', getAuditTypeText(audit.auditType)],
+                    ['Período', audit.auditPeriod],
+                    ['Auditor Principal', audit.mainAuditor],
+                    ['Equipo de Auditoría', audit.auditTeam || 'Solo auditor principal'],
+                    ['Fecha de Inicio', formatDate(audit.startDate)],
+                    ['Fecha Estimada de Fin', formatDate(audit.endDate) || 'No definida'],
+                    ['Estado', getStatusText(audit.status)],
+                    ['Materialidad (Bs.)', audit.materiality || 'No definida'],
+                    [''],
+                    ['OBJETIVO DE LA AUDITORÍA'],
+                    [audit.auditObjective],
+                    [''],
+                    ['ALCANCE DE LA AUDITORÍA'],
+                    [audit.auditScope]
+                ];
+                
+                if (audit.identifiedRisks) {
+                    mainData.push([''], ['RIESGOS IDENTIFICADOS'], [audit.identifiedRisks]);
+                }
+                
+                if (audit.additionalNotes) {
+                    mainData.push([''], ['OBSERVACIONES ADICIONALES'], [audit.additionalNotes]);
+                }
+                
+                mainData.push(
+                    [''],
+                    ['INFORMACIÓN DEL REPORTE'],
+                    ['Generado el', new Date().toLocaleDateString('es-BO')],
+                    ['Hora', new Date().toLocaleTimeString('es-BO')],
+                    ['Sistema', 'AuditPro Bolivia - Sistema de Auditoría Financiera']
+                );
+                
+                const mainSheet = XLSX.utils.aoa_to_sheet(mainData);
+                
+                // Set column widths
+                mainSheet['!cols'] = [
+                    { width: 30 },
+                    { width: 50 }
+                ];
+                
+                XLSX.utils.book_append_sheet(workbook, mainSheet, 'Información General');
+                
+                // Audit Program Sheet
+                const programData = [
+                    ['PROGRAMA DE AUDITORÍA FINANCIERA'],
+                    ['Empresa: ' + audit.companyName],
+                    ['Período: ' + audit.auditPeriod],
+                    [''],
+                    ['Área', 'Procedimiento', 'Referencia', 'Completado', 'Auditor', 'Fecha', 'Observaciones'],
+                    ['Control Interno', 'Evaluación del ambiente de control', 'CI-01', 'No', '', '', ''],
+                    ['Control Interno', 'Revisión de políticas y procedimientos', 'CI-02', 'No', '', '', ''],
+                    ['Control Interno', 'Pruebas de controles', 'CI-03', 'No', '', '', ''],
+                    ['Efectivo', 'Arqueo de caja', 'EF-01', 'No', '', '', ''],
+                    ['Efectivo', 'Confirmación bancaria', 'EF-02', 'No', '', '', ''],
+                    ['Efectivo', 'Conciliación bancaria', 'EF-03', 'No', '', '', ''],
+                    ['Cuentas por Cobrar', 'Circularización de saldos', 'CC-01', 'No', '', '', ''],
+                    ['Cuentas por Cobrar', 'Análisis de antigüedad', 'CC-02', 'No', '', '', ''],
+                    ['Cuentas por Cobrar', 'Revisión de cobros posteriores', 'CC-03', 'No', '', '', ''],
+                    ['Inventarios', 'Observación de toma física', 'IN-01', 'No', '', '', ''],
+                    ['Inventarios', 'Pruebas de valuación', 'IN-02', 'No', '', '', ''],
+                    ['Inventarios', 'Revisión de obsolescencia', 'IN-03', 'No', '', '', ''],
+                    ['Activo Fijo', 'Verificación física', 'AF-01', 'No', '', '', ''],
+                    ['Activo Fijo', 'Revisión de depreciación', 'AF-02', 'No', '', '', ''],
+                    ['Activo Fijo', 'Análisis de adiciones', 'AF-03', 'No', '', '', ''],
+                    ['Pasivos', 'Confirmación de proveedores', 'PA-01', 'No', '', '', ''],
+                    ['Pasivos', 'Búsqueda de pasivos no registrados', 'PA-02', 'No', '', '', ''],
+                    ['Pasivos', 'Revisión de compromisos', 'PA-03', 'No', '', '', ''],
+                    ['Patrimonio', 'Revisión de actas', 'PT-01', 'No', '', '', ''],
+                    ['Patrimonio', 'Verificación de aportes', 'PT-02', 'No', '', '', ''],
+                    ['Ingresos', 'Pruebas analíticas', 'IN-01', 'No', '', '', ''],
+                    ['Ingresos', 'Pruebas de corte', 'IN-02', 'No', '', '', ''],
+                    ['Gastos', 'Revisión de comprobantes', 'GA-01', 'No', '', '', ''],
+                    ['Gastos', 'Análisis de gastos inusuales', 'GA-02', 'No', '', '', ''],
+                    ['Eventos Posteriores', 'Revisión hasta fecha del dictamen', 'EP-01', 'No', '', '', '']
+                ];
+                
+                const programSheet = XLSX.utils.aoa_to_sheet(programData);
+                programSheet['!cols'] = [
+                    { width: 20 },
+                    { width: 35 },
+                    { width: 12 },
+                    { width: 12 },
+                    { width: 15 },
+                    { width: 12 },
+                    { width: 30 }
+                ];
+                
+                XLSX.utils.book_append_sheet(workbook, programSheet, 'Programa de Auditoría');
+                
+                const filename = `Auditoria_${audit.companyName.replace(/\s+/g, '_')}_${audit.auditPeriod}.xlsx`;
+                XLSX.writeFile(workbook, filename);
+                
+                trackReportGeneration('Excel', audit, filename);
+                showToast('Reporte Excel generado exitosamente', 'success');
+                
+            } catch (error) {
+                console.error('Error generating Excel:', error);
+                showToast('Error al generar el reporte Excel', 'error');
+            }
+        }
+
+        function generateWordReport(specificAuditId = null) {
+            const auditId = specificAuditId || document.getElementById('reportAuditSelect').value;
+            
+            if (!auditId) {
+                showToast('Por favor seleccione una auditoría', 'error');
+                return;
+            }
+            
+            const audit = audits.find(a => a.id === auditId);
+            if (!audit) {
+                showToast('Auditoría no encontrada', 'error');
+                return;
+            }
+            
+            try {
+                const htmlContent = `
+                    <!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="utf-8">
+                        <title>Reporte de Auditoría - ${audit.companyName}</title>
+                        <style>
+                            @page {
+                                margin: 2.5cm;
+                                size: letter;
+                            }
+                            body { 
+                                font-family: 'Times New Roman', serif; 
+                                line-height: 1.6; 
+                                font-size: 12pt;
+                                color: #000;
+                            }
+                            .header { 
+                                text-align: center; 
+                                margin-bottom: 40px; 
+                                border-bottom: 2px solid #333;
+                                padding-bottom: 20px;
+                            }
+                            .header h1 {
+                                font-size: 18pt;
+                                font-weight: bold;
+                                margin: 0 0 10px 0;
+                            }
+                            .header h2 {
+                                font-size: 14pt;
+                                margin: 0 0 5px 0;
+                                color: #666;
+                            }
+                            .section { 
+                                margin-bottom: 30px; 
+                                page-break-inside: avoid;
+                            }
+                            .section-title { 
+                                font-weight: bold; 
+                                font-size: 14pt; 
+                                margin-bottom: 15px; 
+                                border-bottom: 1px solid #333;
+                                padding-bottom: 5px;
+                                color: #0066cc;
+                            }
+                            .info-table { 
+                                width: 100%; 
+                                border-collapse: collapse; 
+                                margin-bottom: 20px; 
+                            }
+                            .info-table td { 
+                                padding: 8px 12px; 
+                                border: 1px solid #ccc; 
+                                vertical-align: top;
+                            }
+                            .info-table .label { 
+                                font-weight: bold; 
+                                background-color: #f5f5f5; 
+                                width: 30%; 
+                            }
+                            .content-box { 
+                                border: 1px solid #ddd; 
+                                padding: 15px; 
+                                background-color: #f9f9f9; 
+                                margin-bottom: 15px;
+                                text-align: justify;
+                            }
+                            .footer {
+                                margin-top: 50px;
+                                padding-top: 20px;
+                                border-top: 1px solid #ccc;
+                                font-size: 10pt;
+                                color: #666;
+                            }
+                            .signature-section {
+                                margin-top: 80px;
+                                text-align: center;
+                            }
+                            .signature-line {
+                                border-bottom: 1px solid #000;
+                                width: 250px;
+                                margin: 50px auto 10px;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <h1>REPORTE DE AUDITORÍA FINANCIERA</h1>
+                            <h2>${settings.firmName}</h2>
+                            <p>Conforme a Normas Internacionales de Auditoría (NIA)</p>
+                            <p>${settings.firmAddress} - Tel: ${settings.firmPhone}</p>
+                        </div>
+                        
+                        <div class="section">
+                            <div class="section-title">I. INFORMACIÓN DE LA EMPRESA AUDITADA</div>
+                            <table class="info-table">
+                                <tr><td class="label">Razón Social</td><td>${audit.companyName}</td></tr>
+                                <tr><td class="label">Número de Identificación Tributaria (NIT)</td><td>${audit.companyNit}</td></tr>
+                                <tr><td class="label">Dirección</td><td>${audit.companyAddress || 'No especificada'}</td></tr>
+                                <tr><td class="label">Teléfono</td><td>${audit.companyPhone || 'No especificado'}</td></tr>
+                                <tr><td class="label">Correo Electrónico</td><td>${audit.companyEmail || 'No especificado'}</td></tr>
+                                <tr><td class="label">Representante Legal</td><td>${audit.legalRepresentative || 'No especificado'}</td></tr>
+                            </table>
+                        </div>
+                        
+                        <div class="section">
+                            <div class="section-title">II. INFORMACIÓN GENERAL DE LA AUDITORÍA</div>
+                            <table class="info-table">
+                                <tr><td class="label">Tipo de Auditoría</td><td>${getAuditTypeText(audit.auditType)}</td></tr>
+                                <tr><td class="label">Período Auditado</td><td>${audit.auditPeriod}</td></tr>
+                                <tr><td class="label">Auditor Principal</td><td>${audit.mainAuditor}</td></tr>
+                                <tr><td class="label">Equipo de Auditoría</td><td>${audit.auditTeam || 'Solo auditor principal'}</td></tr>
+                                <tr><td class="label">Fecha de Inicio</td><td>${formatDate(audit.startDate)}</td></tr>
+                                <tr><td class="label">Fecha Estimada de Finalización</td><td>${formatDate(audit.endDate) || 'No definida'}</td></tr>
+                                <tr><td class="label">Estado Actual</td><td>${getStatusText(audit.status)}</td></tr>
+                                <tr><td class="label">Nivel de Materialidad</td><td>${audit.materiality ? 'Bs. ' + Number(audit.materiality).toLocaleString('es-BO') : 'No definida'}</td></tr>
+                            </table>
+                        </div>
+                        
+                        <div class="section">
+                            <div class="section-title">III. OBJETIVO DE LA AUDITORÍA</div>
+                            <div class="content-box">
+                                ${audit.auditObjective}
+                            </div>
+                        </div>
+                        
+                        <div class="section">
+                            <div class="section-title">IV. ALCANCE DE LA AUDITORÍA</div>
+                            <div class="content-box">
+                                ${audit.auditScope}
+                            </div>
+                        </div>
+                        
+                        ${audit.identifiedRisks ? `
+                        <div class="section">
+                            <div class="section-title">V. RIESGOS IDENTIFICADOS</div>
+                            <div class="content-box" style="border-color: #ff9900; background-color: #fff3cd;">
+                                <strong>Evaluación de Riesgos:</strong><br><br>
+                                ${audit.identifiedRisks}
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        <div class="signature-section">
+                            <div class="signature-line"></div>
+                            <p><strong>${audit.mainAuditor}</strong><br>
+                            Contador Público Autorizado<br>
+                            Auditor Responsable</p>
+                        </div>
+                        
+                        <div class="footer">
+                            <table style="width: 100%; font-size: 10pt;">
+                                <tr>
+                                    <td><strong>Fecha de elaboración:</strong> ${new Date().toLocaleDateString('es-BO')}</td>
+                                    <td style="text-align: right;"><strong>Hora:</strong> ${new Date().toLocaleTimeString('es-BO')}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" style="text-align: center; padding-top: 10px;">
+                                        <em>Este documento fue generado electrónicamente por AuditPro Bolivia</em>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </body>
+                    </html>
+                `;
+                
+                const blob = new Blob(['\ufeff' + htmlContent], { 
+                    type: 'application/vnd.ms-word;charset=utf-8' 
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const filename = `Auditoria_${audit.companyName.replace(/\s+/g, '_')}_${audit.auditPeriod}.doc`;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                trackReportGeneration('Word', audit, filename);
+                showToast('Reporte Word generado exitosamente', 'success');
+                
+            } catch (error) {
+                console.error('Error generating Word:', error);
+                showToast('Error al generar el reporte Word', 'error');
+            }
+        }
+
+        function trackReportGeneration(type, audit, filename) {
+            const report = {
+                id: Date.now().toString(),
+                type: type,
+                auditId: audit.id,
+                auditName: audit.companyName,
+                filename: filename,
+                generatedBy: currentUser.id,
+                generatedDate: new Date().toISOString()
+            };
+            
+            recentReports.unshift(report);
+            if (recentReports.length > 50) {
+                recentReports = recentReports.slice(0, 50);
+            }
+            
+            localStorage.setItem('recentReports', JSON.stringify(recentReports));
+            updateRecentReports();
+        }
+
+        function updateRecentReports() {
+            const container = document.getElementById('recentReports');
+            
+            if (recentReports.length === 0) {
+                container.innerHTML = `
+                    <div class="text-gray-500 text-center py-4">
+                        <i class="fas fa-file-alt text-2xl mb-2"></i>
+                        <p class="text-sm">No hay reportes generados</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = recentReports.slice(0, 10).map(report => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center space-x-3">
+                        <i class="fas fa-file-${report.type.toLowerCase() === 'pdf' ? 'pdf text-red-500' : 
+                                                  report.type.toLowerCase() === 'excel' ? 'excel text-green-500' : 
+                                                  'word text-blue-500'} text-lg"></i>
+                        <div>
+                            <div class="text-sm font-medium">${report.auditName}</div>
+                            <div class="text-xs text-gray-500">${formatDateTime(report.generatedDate)}</div>
+                        </div>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded">${report.type}</span>
+                </div>
+            `).join('');
+        }
+
+        // Template functions
+        function downloadTemplate(templateType) {
+            const templates = {
+                'papeles-trabajo': {
+                    content: generateWorkPapersTemplate(),
+                    filename: 'Plantilla_Papeles_Trabajo.html'
+                },
+                'dictamen': {
+                    content: generateOpinionTemplate(),
+                    filename: 'Plantilla_Dictamen_Auditoria.html'
+                },
+                'carta-gerencia': {
+                    content: generateManagementLetterTemplate(),
+                    filename: 'Plantilla_Carta_Gerencia.html'
+                },
+                'programa-auditoria': {
+                    content: generateAuditProgramTemplate(),
+                    filename: 'Plantilla_Programa_Auditoria.html'
+                },
+                'analisis-riesgos': {
+                    content: generateRiskAnalysisTemplate(),
+                    filename: 'Plantilla_Analisis_Riesgos.html'
+                },
+                'control-interno': {
+                    content: generateInternalControlTemplate(),
+                    filename: 'Plantilla_Control_Interno.html'
+                }
+            };
+            
+            const template = templates[templateType];
+            if (!template) {
+                showToast('Plantilla no encontrada', 'error');
+                return;
+            }
+            
+            const blob = new Blob([template.content], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = template.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast(`Plantilla ${templateType.replace('-', ' ')} descargada exitosamente`, 'success');
+        }
+
+        function previewTemplate(templateType) {
+            const templates = {
+                'papeles-trabajo': generateWorkPapersTemplate(),
+                'dictamen': generateOpinionTemplate(),
+                'carta-gerencia': generateManagementLetterTemplate(),
+                'programa-auditoria': generateAuditProgramTemplate(),
+                'analisis-riesgos': generateRiskAnalysisTemplate(),
+                'control-interno': generateInternalControlTemplate()
+            };
+            
+            const template = templates[templateType];
+            if (!template) {
+                showToast('Vista previa no disponible', 'error');
+                return;
+            }
+            
+            const modalContent = document.getElementById('templateModalContent');
+            modalContent.innerHTML = `<iframe srcdoc="${template.replace(/"/g, '"')}" style="width: 100%; height: 500px; border: 1px solid #ddd;"></iframe>`;
+            
+            document.getElementById('templateModal').classList.remove('hidden');
+            document.getElementById('templateModal').classList.add('flex');
+        }
+
+        // Template generators
+        function generateWorkPapersTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Papeles de Trabajo de Auditoría</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; }
+        .section { margin: 20px 0; }
+        .table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        .table th, .table td { border: 1px solid #333; padding: 8px; text-align: left; }
+        .table th { background-color: #f5f5f5; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PAPELES DE TRABAJO DE AUDITORÍA</h1>
+        <h3>Cliente: ______________________________</h3>
+        <h3>Período: _______________</h3>
+        <h3>Área de Auditoría: ______________________________</h3>
+    </div>
+    
+    <div class="section">
+        <h3>1. OBJETIVO DEL PROCEDIMIENTO</h3>
+        <div style="border: 1px solid #ccc; padding: 15px; min-height: 60px;"></div>
+    </div>
+    
+    <div class="section">
+        <h3>2. PROCEDIMIENTOS REALIZADOS</h3>
+        <table class="table">
+            <tr>
+                <th>Procedimiento</th>
+                <th>Referencia</th>
+                <th>Completado</th>
+                <th>Observaciones</th>
+            </tr>
+            <tr><td></td><td></td><td></td><td></td></tr>
+        </table>
+    </div>
+</body>
+</html>`;
+        }
+
+        function generateOpinionTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dictamen del Auditor Independiente</title>
+    <style>
+        body { font-family: 'Times New Roman', serif; margin: 40px; line-height: 1.8; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .content { text-align: justify; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>DICTAMEN DEL AUDITOR INDEPENDIENTE</h1>
+    </div>
+    <div class="content">
+        <p><strong>A los Accionistas y Directorio de [NOMBRE DE LA EMPRESA]:</strong></p>
+        <h2>Opinión</h2>
+        <p>Hemos auditado los estados financieros adjuntos de [NOMBRE DE LA EMPRESA]...</p>
+    </div>
+</body>
+</html>`;
+        }
+
+        function generateManagementLetterTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Carta a la Gerencia</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>[NOMBRE DE LA FIRMA DE AUDITORÍA]</h2>
+    </div>
+    <p>Señores [NOMBRE DE LA EMPRESA]:</p>
+    <p>En relación con nuestra auditoría...</p>
+</body>
+</html>`;
+        }
+
+        function generateAuditProgramTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Programa de Auditoría</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; font-size: 11px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { border: 1px solid #333; padding: 4px; font-size: 10px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>PROGRAMA DE AUDITORÍA FINANCIERA</h2>
+    </div>
+    <table class="table">
+        <tr>
+            <th>Procedimiento</th>
+            <th>Ref.</th>
+            <th>Completado</th>
+        </tr>
+        <tr><td></td><td></td><td></td></tr>
+    </table>
+</body>
+</html>`;
+        }
+
+        function generateRiskAnalysisTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Matriz de Análisis de Riesgos</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; font-size: 11px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { border: 1px solid #333; padding: 6px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>MATRIZ DE EVALUACIÓN DE RIESGOS DE AUDITORÍA</h2>
+    </div>
+    <table class="table">
+        <tr>
+            <th>Área/Cuenta</th>
+            <th>Factor de Riesgo</th>
+            <th>Probabilidad</th>
+            <th>Impacto</th>
+            <th>Nivel de Riesgo</th>
+        </tr>
+        <tr><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+</body>
+</html>`;
+        }
+
+        function generateInternalControlTemplate() {
+            return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Evaluación de Control Interno</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; font-size: 11px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { border: 1px solid #333; padding: 8px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>EVALUACIÓN DEL SISTEMA DE CONTROL INTERNO</h2>
+    </div>
+    <table class="table">
+        <tr>
+            <th>Elemento de Control</th>
+            <th>Excelente</th>
+            <th>Bueno</th>
+            <th>Regular</th>
+            <th>Deficiente</th>
+        </tr>
+        <tr><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+</body>
+</html>`;
+        }
+
+        function downloadAllTemplates() {
+            const templates = [
+                'papeles-trabajo',
+                'dictamen',
+                'carta-gerencia',
+                'programa-auditoria',
+                'analisis-riesgos',
+                'control-interno'
+            ];
+            
+            templates.forEach((template, index) => {
+                setTimeout(() => {
+                    downloadTemplate(template);
+                }, index * 500); // Delay to avoid browser blocking multiple downloads
+            });
+            
+            showToast('Descargando todas las plantillas...', 'info');
+        }
+
+        function exportAudits() {
+            if (audits.length === 0) {
+                showToast('No hay auditorías para exportar', 'error');
+                return;
+            }
+            
+            const workbook = XLSX.utils.book_new();
+            
+            const data = audits.map(audit => ({
+                'ID': audit.id,
+                'Empresa': audit.companyName,
+                'NIT': audit.companyNit,
+                'Tipo': getAuditTypeText(audit.auditType),
+                'Período': audit.auditPeriod,
+                'Auditor': audit.mainAuditor,
+                'Estado': getStatusText(audit.status),
+                'Fecha Inicio': formatDate(audit.startDate),
+                'Fecha Fin Est.': formatDate(audit.endDate) || 'No definida',
+                'Creado': formatDateTime(audit.createdDate),
+                'Modificado': formatDateTime(audit.lastModified)
+            }));
+            
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Auditorías');
+            
+            XLSX.writeFile(workbook, `Auditorias_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showToast('Lista de auditorías exportada exitosamente', 'success');
+        }
+
+        function exportDashboard() {
+            const dashboardData = {
+                fecha: new Date().toLocaleDateString('es-BO'),
+                usuario: currentUser.fullName,
+                estadisticas: {
+                    activas: audits.filter(a => a.status === 'active').length,
+                    completadas: audits.filter(a => a.status === 'completed').length,
+                    total: audits.length,
+                    reportes: recentReports.length
+                },
+                auditorias_recientes: audits.slice(-10).map(audit => ({
+                    empresa: audit.companyName,
+                    tipo: getAuditTypeText(audit.auditType),
+                    estado: getStatusText(audit.status),
+                    auditor: audit.mainAuditor,
+                    fecha: formatDate(audit.lastModified)
+                }))
+            };
+            
+            const blob = new Blob([JSON.stringify(dashboardData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Dashboard_Export_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Dashboard exportado exitosamente', 'success');
+        }
+
+        function exportAllData() {
+            const allData = {
+                version: '1.0.0',
+                exportDate: new Date().toISOString(),
+                exportedBy: currentUser.fullName,
+                audits: audits,
+                recentReports: recentReports,
+                settings: settings,
+                users: users.map(u => ({ ...u, password: undefined })) // Remove passwords from export
+            };
+            
+            const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `AuditPro_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Respaldo de datos creado exitosamente', 'success');
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        
+                        if (confirm('¿Está seguro de que desea importar estos datos? Esto sobrescribirá los datos actuales.')) {
+                            audits = data.audits || [];
+                            recentReports = data.recentReports || [];
+                            settings = { ...settings, ...(data.settings || {}) };
+                            
+                            localStorage.setItem('audits', JSON.stringify(audits));
+                            localStorage.setItem('recentReports', JSON.stringify(recentReports));
+                            localStorage.setItem('settings', JSON.stringify(settings));
+                            
+                            updateDashboard();
+                            loadAudits();
+                            updateReportSelector();
+                            loadSettings();
+                            
+                            showToast('Datos importados exitosamente', 'success');
+                        }
+                    } catch (error) {
+                        showToast('Error al importar datos: archivo inválido', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function clearAllData() {
+            if (confirm('¿Está seguro de que desea eliminar TODOS los datos? Esta acción no se puede deshacer.')) {
+                if (confirm('Esta acción eliminará todas las auditorías, reportes y configuraciones. ¿Continuar?')) {
+                    // Clear only app data, keep user sessions
+                    audits = [];
+                    recentReports = [];
+                    settings = {
+                        firmName: 'Auditoría Profesional Bolivia S.R.L.',
+                        firmAddress: 'Av. Arce #123, La Paz, Bolivia',
+                        firmPhone: '+591-2-1234567',
+                        firmEmail: 'contacto@auditpro.bo',
+                        autoSave: true,
+                        includeTimestamp: true,
+                        companyWatermark: false
+                    };
+                    
+                    localStorage.setItem('audits', JSON.stringify(audits));
+                    localStorage.setItem('recentReports', JSON.stringify(recentReports));
+                    localStorage.setItem('settings', JSON.stringify(settings));
+                    
+                    updateDashboard();
+                    loadAudits();
+                    updateReportSelector();
+                    loadSettings();
+                    
+                    showToast('Datos de auditorías eliminados', 'success');
+                }
+            }
+        }
+
+        function loadSettings() {
+            document.getElementById('firmName').value = settings.firmName;
+            document.getElementById('firmAddress').value = settings.firmAddress;
+            document.getElementById('firmPhone').value = settings.firmPhone;
+            document.getElementById('firmEmail').value = settings.firmEmail;
+            document.getElementById('autoSave').checked = settings.autoSave;
+            document.getElementById('includeTimestamp').checked = settings.includeTimestamp;
+            document.getElementById('companyWatermark').checked = settings.companyWatermark;
+            
+            updateStorageInfo();
+        }
+
+        function saveSettings() {
+            settings.firmName = document.getElementById('firmName').value;
+            settings.firmAddress = document.getElementById('firmAddress').value;
+            settings.firmPhone = document.getElementById('firmPhone').value;
+            settings.firmEmail = document.getElementById('firmEmail').value;
+            settings.autoSave = document.getElementById('autoSave').checked;
+            settings.includeTimestamp = document.getElementById('includeTimestamp').checked;
+            settings.companyWatermark = document.getElementById('companyWatermark').checked;
+            
+            localStorage.setItem('settings', JSON.stringify(settings));
+            showToast('Configuración guardada exitosamente', 'success');
+        }
+
+        function showSettings() {
+            document.querySelector('[data-section="settings"]').click();
+        }
+
+        function updateStorageInfo() {
+            const totalAudits = audits.length;
+            const storageSize = JSON.stringify({audits, recentReports, settings}).length;
+            
+            document.getElementById('totalAuditsCount').textContent = totalAudits;
+            document.getElementById('storageUsed').textContent = (storageSize / 1024).toFixed(2) + ' KB';
+        }
+
+        function autoSave() {
+            localStorage.setItem('audits', JSON.stringify(audits));
+            localStorage.setItem('recentReports', JSON.stringify(recentReports));
+            localStorage.setItem('settings', JSON.stringify(settings));
+        }
+
+        function initializeCharts() {
+            // Audit progress chart
+            const ctx1 = document.getElementById('auditChart');
+            if (ctx1) {
+                new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Activas', 'Completadas', 'Pendientes', 'Canceladas'],
+                        datasets: [{
+                            data: [
+                                audits.filter(a => a.status === 'active').length,
+                                audits.filter(a => a.status === 'completed').length,
+                                audits.filter(a => a.status === 'pending').length,
+                                audits.filter(a => a.status === 'cancelled').length
+                            ],
+                            backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#EF4444']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function loadAnalytics() {
+            // Load analytics charts when analytics section is opened
+            setTimeout(() => {
+                const ctx2 = document.getElementById('trendsChart');
+                const ctx3 = document.getElementById('typeChart');
+                
+                if (ctx2) {
+                    new Chart(ctx2, {
+                        type: 'line',
+                        data: {
+                            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+                            datasets: [{
+                                label: 'Auditorías Completadas',
+                                data: [12, 19, 15, 17, 14, 23],
+                                borderColor: '#3B82F6',
+                                tension: 0.1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+                
+                if (ctx3) {
+                    new Chart(ctx3, {
+                        type: 'pie',
+                        data: {
+                            labels: ['Financiera', 'Interna', 'Cumplimiento', 'Operacional'],
+                            datasets: [{
+                                data: [
+                                    audits.filter(a => a.auditType === 'financial').length,
+                                    audits.filter(a => a.auditType === 'internal').length,
+                                    audits.filter(a => a.auditType === 'compliance').length,
+                                    audits.filter(a => a.auditType === 'operational').length
+                                ],
+                                backgroundColor: ['#8B5CF6', '#10B981', '#F59E0B', '#EF4444']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            }, 100);
+        }
+
+        function generateAnalyticsReport(type) {
+            const reportData = {
+                type: type,
+                generatedDate: new Date().toISOString(),
+                generatedBy: currentUser.fullName,
+                totalAudits: audits.length,
+                auditsByStatus: {
+                    active: audits.filter(a => a.status === 'active').length,
+                    completed: audits.filter(a => a.status === 'completed').length,
+                    pending: audits.filter(a => a.status === 'pending').length,
+                    cancelled: audits.filter(a => a.status === 'cancelled').length
+                },
+                auditsByType: {
+                    financial: audits.filter(a => a.auditType === 'financial').length,
+                    internal: audits.filter(a => a.auditType === 'internal').length,
+                    compliance: audits.filter(a => a.auditType === 'compliance').length,
+                    operational: audits.filter(a => a.auditType === 'operational').length
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Reporte_${type}_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast(`Reporte ${type} generado exitosamente`, 'success');
+        }
+
+        // Utility functions
+        function getStatusText(status) {
+            const statusMap = {
+                'active': 'Activo',
+                'pending': 'Pendiente',
+                'completed': 'Completado',
+                'cancelled': 'Cancelado'
+            };
+            return statusMap[status] || status;
+        }
+
+        function getAuditTypeText(type) {
+            const typeMap = {
+                'financial': 'Financiera',
+                'internal': 'Interna',
+                'compliance': 'Cumplimiento',
+                'operational': 'Operacional',
+                'forensic': 'Forense',
+                'systems': 'Sistemas'
+            };
+            return typeMap[type] || type;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-BO');
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleString('es-BO');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast bg-${type === 'success' ? 'green' : type === 'error' ? 'red' : type === 'warning' ? 'yellow' : 'blue'}-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-2 max-w-sm`;
+            
+            const icon = type === 'success' ? 'fa-check-circle' : 
+                        type === 'error' ? 'fa-exclamation-circle' :
+                        type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle';
+                        
+            toast.innerHTML = `
+                <i class="fas ${icon}"></i>
+                <span class="flex-1">${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white hover:text-gray-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            // Show animation
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Clear reports history
+        document.getElementById('clearReportsHistory').addEventListener('click', function() {
+            if (confirm('¿Está seguro de que desea limpiar el historial de reportes?')) {
+                recentReports = [];
+                localStorage.setItem('recentReports', JSON.stringify(recentReports));
+                updateRecentReports();
+                updateDashboard();
+                showToast('Historial de reportes limpiado', 'success');
+            }
+        });
+
+        // Check if user should remain logged in
+        if (localStorage.getItem('rememberLogin') === 'true' && currentUser) {
+            // User chose to be remembered, check if session is still valid (optional)
+        }
+
+        // Initialize default admin user if no users exist
+        if (users.length === 0) {
+            const adminUser = {
+                id: 'admin',
+                fullName: 'Administrador Sistema',
+                email: 'admin@auditpro.bo',
+                company: 'AuditPro Bolivia',
+                phone: '+591 2 1234567',
+                license: 'ADMIN-001',
+                password: 'admin123',
+                role: 'admin',
+                createdDate: new Date().toISOString()
+            };
+            
+            users.push(adminUser);
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+    </script>
+</body>
+</html>
+
